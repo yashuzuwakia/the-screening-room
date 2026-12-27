@@ -1,17 +1,23 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Bookmark, CheckSquare, Compass, Square, Trash2, WandSparkles, X } from "lucide-react";
 import MovieCard from "../../components/movie/MovieCard";
 import EmptyState from "../../components/common/EmptyState";
+import { useProfile } from "../../hooks/useProfile";
+import { isApiMode } from "../../services/apiClient.js";
 import { useWatchlist } from "../../hooks/useWatchlist";
 import { formatRuntime } from "../../utils/format";
 import "./Watchlist.css";
 
 export default function Watchlist() {
+  const { isSignedIn, isHydrating } = useProfile();
   const { items, remove, removeMany, clear } = useWatchlist();
   const [manageMode, setManageMode] = useState(false);
   const [selected, setSelected] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
+
+  if (isApiMode() && isHydrating) return null;
+  if (isApiMode() && !isSignedIn) return <Navigate to="/login" replace />;
 
   const totalMinutes = items.reduce((sum, m) => sum + (m.runtime ?? 0), 0);
   const selectedCount = selected.size;

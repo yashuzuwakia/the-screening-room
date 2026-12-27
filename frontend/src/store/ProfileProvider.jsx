@@ -72,7 +72,10 @@ export default function ProfileProvider({ children }) {
   };
 
   const signInWithApi = async (credentials, mode) => {
-    const user = mode === "register" ? await registerUser(credentials) : await loginUser(credentials);
+    if (mode === "register") return registerUser(credentials);
+    const result = await loginUser(credentials);
+    if (!result.user) return result;
+    const { user } = result;
     setProfile((current) => ({
       ...current,
       name: user.displayName,
@@ -84,7 +87,7 @@ export default function ProfileProvider({ children }) {
       watchRegion: isValidRegion(user.watchRegion) ? user.watchRegion.toUpperCase() : current.watchRegion,
       watchRegionTouched: false,
     }));
-    return user;
+    return result;
   };
 
   const signOut = () => {
@@ -151,7 +154,8 @@ export default function ProfileProvider({ children }) {
   const saveProfile = async (patch) => {
     if (isApiMode() && getAuthToken()) {
       const user = await updateUserProfile(patch);
-      applyUser(user);
+      if (patch.newPassword) signOut();
+      else applyUser(user);
       return user;
     }
     setProfile((current) => ({

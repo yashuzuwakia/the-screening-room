@@ -34,6 +34,7 @@ export function createApp() {
       credentials: true,
     }),
   );
+  if (process.env.RENDER === "true") app.set("trust proxy", 1);
   app.use(morgan("dev"));
   app.use(express.json({ limit: "8mb" }));
 

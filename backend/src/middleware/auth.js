@@ -11,7 +11,9 @@ export async function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(header.slice(7), config.jwtSecret);
     const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user) return res.status(401).json({ error: "Invalid token" });
+    if (!user?.emailVerifiedAt || user.sessionVersion !== payload.version) {
+      return res.status(401).json({ error: "Sign in again with a verified email." });
+    }
     req.user = user;
     next();
   } catch {
@@ -26,7 +28,7 @@ export async function optionalAuth(req, res, next) {
   try {
     const payload = jwt.verify(header.slice(7), config.jwtSecret);
     const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-    if (user) req.user = user;
+    if (user?.emailVerifiedAt && user.sessionVersion === payload.version) req.user = user;
   } catch {
     /* ignore */
   }

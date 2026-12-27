@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { WatchlistContext } from "./watchlistContext";
+import { useProfile } from "../hooks/useProfile";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { apiFetch, getAuthToken, isApiMode } from "../services/apiClient.js";
 
@@ -18,41 +19,43 @@ const toEntry = (movie) => ({
 });
 
 export default function WatchlistProvider({ children }) {
-  const [items, setItems] = useLocalStorage(STORAGE_KEY, []);
-  const needsSync = isApiMode() && Boolean(getAuthToken());
-  const [synced, setSynced] = useState(!needsSync);
+  const [localItems, setItems] = useLocalStorage(STORAGE_KEY, []);
+  const { isSignedIn } = useProfile();
+  const apiMode = isApiMode();
+  const token = apiMode && isSignedIn ? getAuthToken() : null;
+  const [remote, setRemote] = useState(null);
+  const items = apiMode ? (token && remote?.token === token ? remote.items : []) : localItems;
+  const synced = !token || remote?.token === token;
 
   const reload = useCallback(async () => {
-    if (!isApiMode() || !getAuthToken()) return;
+    if (!token) return;
     const data = await apiFetch("/watchlist");
-    setItems(data.items.map(toEntry));
-    setSynced(true);
-  }, [setItems]);
+    setRemote({ token, items: data.items.map(toEntry) });
+  }, [token]);
 
   useEffect(() => {
-    if (!needsSync) return;
+    if (!token) return;
 
     let cancelled = false;
     (async () => {
       try {
         const data = await apiFetch("/watchlist");
-        if (!cancelled) setItems(data.items.map(toEntry));
+        if (!cancelled) setRemote({ token, items: data.items.map(toEntry) });
       } catch {
-        /* keep local list on sync failure */
-      } finally {
-        if (!cancelled) setSynced(true);
+        if (!cancelled) setRemote({ token, items: [] });
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [needsSync, setItems]);
+  }, [token]);
 
   const has = (id) => items.some((item) => item.id === id);
 
   const add = async (movie) => {
-    if (isApiMode() && getAuthToken()) {
+    if (apiMode) {
+      if (!token) return;
       await apiFetch("/watchlist", { method: "POST", body: { tmdbId: movie.id } });
       await reload();
       return;
@@ -61,7 +64,8 @@ export default function WatchlistProvider({ children }) {
   };
 
   const remove = async (id) => {
-    if (isApiMode() && getAuthToken()) {
+    if (apiMode) {
+      if (!token) return;
       await apiFetch(`/watchlist/${id}`, { method: "DELETE" });
       await reload();
       return;
@@ -74,7 +78,8 @@ export default function WatchlistProvider({ children }) {
   const removeMany = async (ids) => {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return;
-    if (isApiMode() && getAuthToken()) {
+    if (apiMode) {
+      if (!token) return;
       if (unique.length === 1) {
         await apiFetch(`/watchlist/${unique[0]}`, { method: "DELETE" });
       } else {

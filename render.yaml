@@ -12,8 +12,10 @@ services:
         value: "22.16.0"
       - key: NODE_ENV
         value: production
-      - key: USE_ETHEREAL_EMAIL
-        value: "false"
+      - key: BREVO_API_KEY
+        sync: false
+      - key: AUTH_EMAIL_FROM
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL

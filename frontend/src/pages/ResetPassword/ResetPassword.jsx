@@ -1,16 +1,15 @@
 import { useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { KeyRound } from "lucide-react";
-import { useProfile } from "../../hooks/useProfile";
 import { isApiMode } from "../../services/apiClient";
 import { resetPassword } from "../../services/authApi";
 import "../ForgotPassword/ForgotPassword.css";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get("token") ?? "";
-  const { isSignedIn } = useProfile();
+  const { hash } = useLocation();
+  const token = new URLSearchParams(hash.slice(1)).get("token") ?? searchParams.get("token") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [message, setMessage] = useState("");
@@ -24,8 +23,6 @@ export default function ResetPassword() {
       </div>
     );
   }
-
-  if (isSignedIn) return <Navigate to="/profile" replace />;
 
   if (!token) {
     return (

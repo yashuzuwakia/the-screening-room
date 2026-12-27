@@ -24,14 +24,13 @@ export async function registerUser({ email, password, displayName, watchRegion }
     body: { email, password, displayName, watchRegion },
     auth: false,
   });
-  setAuthToken(data.token);
-  return data.user;
+  return data;
 }
 
 export async function loginUser({ email, password }) {
   const data = await apiFetch("/auth/login", { method: "POST", body: { email, password }, auth: false });
-  setAuthToken(data.token);
-  return data.user;
+  if (data.token) setAuthToken(data.token);
+  return data;
 }
 
 export function logoutUser() {
@@ -72,4 +71,8 @@ export async function requestPasswordReset(email) {
 
 export async function resetPassword({ token, password }) {
   return apiFetch("/auth/reset-password", { method: "POST", body: { token, password }, auth: false });
+}
+
+export function verifyEmail(token, password) {
+  return apiFetch("/auth/verify-email", { method: "POST", body: { token, password }, auth: false });
 }

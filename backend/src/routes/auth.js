@@ -6,12 +6,44 @@ import {
   requestPasswordReset,
   resetPasswordWithToken,
   updateProfile,
+  verifyEmail,
 } from "../services/authService.js";
 import { requireAuth } from "../middleware/auth.js";
 import { toPublicUser } from "../services/authService.js";
-import { passwordResetDeliveryStatus } from "../services/emailService.js";
+import { passwordResetDeliveryStatus, requireAuthEmail } from "../services/emailService.js";
 
 const router = Router();
+const authAttempts = new Map();
+
+function takeAttempt(key, limit, windowMs) {
+  const now = Date.now();
+  let entry = authAttempts.get(key);
+  if (!entry || entry.expiresAt <= now) {
+    if (authAttempts.size >= 10000) {
+      for (const [id, attempt] of authAttempts) {
+        if (attempt.expiresAt <= now) authAttempts.delete(id);
+      }
+      if (authAttempts.size >= 10000) return false;
+    }
+    entry = { count: 0, expiresAt: now + windowMs };
+    authAttempts.set(key, entry);
+  }
+  if (entry.count >= limit) return false;
+  entry.count += 1;
+  return true;
+}
+
+function limitAuth(max, windowMs = 15 * 60 * 1000) {
+  return (req, res, next) => {
+    if (takeAttempt(req.path + ":" + req.ip, max, windowMs)) return next();
+    res.set("Retry-After", String(Math.ceil(windowMs / 1000)));
+    return res.status(429).json({ error: "Too many attempts. Please try again later." });
+  };
+}
+
+const accountEmailWindow = 60 * 60 * 1000;
+const forgotMessage = "If an account exists for that email, a reset link will be sent.";
+const verificationSchema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/), password: z.string().min(1).max(128) });
 
 const credentialsSchema = z.object({
   email: z.string().email().max(120),
@@ -42,7 +74,7 @@ const resetSchema = z.object({
   password: z.string().min(8).max(128),
 });
 
-router.post("/register", async (req, res, next) => {
+router.post("/register", limitAuth(8), async (req, res, next) => {
   try {
     const body = credentialsSchema.parse(req.body);
     if (!body.displayName) {
@@ -59,7 +91,7 @@ router.post("/register", async (req, res, next) => {
   }
 });
 
-router.post("/login", async (req, res, next) => {
+router.post("/login", limitAuth(20), async (req, res, next) => {
   try {
     const body = credentialsSchema.pick({ email: true, password: true }).parse(req.body);
     const result = await login(body);
@@ -74,10 +106,28 @@ router.get("/password-reset/config", (_req, res) => {
   res.json(passwordResetDeliveryStatus());
 });
 
-router.post("/forgot-password", async (req, res, next) => {
+router.post("/forgot-password", limitAuth(8), async (req, res, next) => {
   try {
     const body = forgotSchema.parse(req.body);
-    const result = await requestPasswordReset(body.email);
+    requireAuthEmail();
+    const address = body.email.trim().toLowerCase();
+    const allowed = takeAttempt("reset-email:" + address, 3, accountEmailWindow);
+    res.status(202).json({ message: forgotMessage });
+    if (allowed) {
+      void requestPasswordReset(address).catch(() => {
+        console.error("[auth] Password reset delivery could not be completed");
+      });
+    }
+  } catch (error) {
+    if (error instanceof z.ZodError) return res.status(400).json({ error: error.flatten() });
+    next(error);
+  }
+});
+
+router.post("/reset-password", limitAuth(15), async (req, res, next) => {
+  try {
+    const body = resetSchema.parse(req.body);
+    const result = await resetPasswordWithToken(body.token, body.password);
     res.json(result);
   } catch (error) {
     if (error instanceof z.ZodError) return res.status(400).json({ error: error.flatten() });
@@ -85,13 +135,12 @@ router.post("/forgot-password", async (req, res, next) => {
   }
 });
 
-router.post("/reset-password", async (req, res, next) => {
+router.post("/verify-email", limitAuth(15), async (req, res, next) => {
   try {
-    const body = resetSchema.parse(req.body);
-    const result = await resetPasswordWithToken(body.token, body.password);
-    res.json(result);
+    const { token, password } = verificationSchema.parse(req.body);
+    res.json(await verifyEmail(token, password));
   } catch (error) {
-    if (error instanceof z.ZodError) return res.status(400).json({ error: error.flatten() });
+    if (error instanceof z.ZodError) return res.status(400).json({ error: "Invalid verification link." });
     next(error);
   }
 });

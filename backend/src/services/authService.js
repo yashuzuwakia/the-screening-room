@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
 import { config } from "../config.js";
 import { normalizeWatchRegion } from "../constants/regions.js";
-import { sendPasswordResetEmail } from "./emailService.js";
+import { requireAuthEmail, sendAuthEmail } from "./emailService.js";
 
 const AVATAR_PATH_RE = /^\/api\/uploads\/(avatars|community)\/[a-zA-Z0-9_.-]+$/i;
 
@@ -13,7 +13,7 @@ function hashResetToken(raw) {
 }
 
 export function signToken(user) {
-  return jwt.sign({ sub: user.id, role: user.role }, config.jwtSecret, {
+  return jwt.sign({ sub: user.id, role: user.role, version: user.sessionVersion }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   });
 }
@@ -53,7 +53,8 @@ export async function register({ email, password, displayName, watchRegion }) {
     throw err;
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
+  requireAuthEmail();
+  const passwordHash = await hashPassword(password);
   const user = await prisma.user.create({
     data: {
       email: normalized,
@@ -63,7 +64,8 @@ export async function register({ email, password, displayName, watchRegion }) {
     },
   });
 
-  return { user: toPublicUser(user), token: signToken(user) };
+  await sendVerification(user);
+  return { message: "Check your inbox for a verification link before signing in." };
 }
 
 export async function login({ email, password }) {
@@ -82,6 +84,10 @@ export async function login({ email, password }) {
     throw err;
   }
 
+  if (!user.emailVerifiedAt) {
+    await sendVerification(user);
+    return { verificationRequired: true, message: "Check your inbox for a verification link before signing in." };
+  }
   return { user: toPublicUser(user), token: signToken(user) };
 }
 
@@ -139,7 +145,8 @@ export async function updateProfile(userId, { displayName, avatarUrl, watchRegio
       err.status = 401;
       throw err;
     }
-    data.passwordHash = await bcrypt.hash(newPassword, 12);
+    data.passwordHash = await hashPassword(newPassword);
+    data.sessionVersion = { increment: 1 };
   }
 
   if (!Object.keys(data).length) {
@@ -150,105 +157,132 @@ export async function updateProfile(userId, { displayName, avatarUrl, watchRegio
   return toPublicUser(updated);
 }
 
-export async function requestPasswordReset(email) {
-  const normalized = email.trim().toLowerCase();
-  if (!normalized) {
-    return {
-      registered: false,
-      message: "Enter the email address you used when you registered.",
-      emailSent: false,
-    };
-  }
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const VERIFY_RESEND_MS = 60 * 1000;
 
-  const user = await prisma.user.findUnique({ where: { email: normalized } });
-  if (!user) {
-    return {
-      registered: false,
-      message: "No account with this email.",
-      emailSent: false,
-      hint: "Password reset is only for registered users. Create an account first, then use this page.",
-    };
+async function hashPassword(password) {
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    const error = new Error("Password must be at most 72 bytes.");
+    error.status = 400;
+    throw error;
   }
+  return bcrypt.hash(password, 12);
+}
 
-  const rawToken = crypto.randomBytes(32).toString("hex");
+function invalidLink() {
+  const error = new Error("This link is invalid or has expired. Request a new one.");
+  error.status = 400;
+  return error;
+}
+
+function accountLink(path, token) {
+  return new URL(path + "#token=" + token, config.clientOrigin).href;
+}
+
+async function sendVerification(user) {
+  requireAuthEmail();
+  const raw = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashResetToken(raw);
+  const now = Date.now();
+  const result = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      emailVerifiedAt: null,
+      OR: [
+        { verificationExpiresAt: null },
+        { verificationExpiresAt: { lte: new Date(now + VERIFY_TTL_MS - VERIFY_RESEND_MS) } },
+      ],
+    },
+    data: { verificationTokenHash: tokenHash, verificationExpiresAt: new Date(now + VERIFY_TTL_MS) },
+  });
+  if (result.count === 0) return;
+
+  try {
+    await sendAuthEmail({
+      to: user.email,
+      subject: "Verify your email for The Screening Room",
+      text: "If you requested access to The Screening Room, verify your email within 24 hours:\n\n"
+        + accountLink("/verify-email", raw)
+        + "\n\nIf you did not request this, ignore this message.",
+    });
+  } catch (error) {
+    await prisma.user.updateMany({
+      where: { id: user.id, verificationTokenHash: tokenHash },
+      data: { verificationTokenHash: null, verificationExpiresAt: null },
+    });
+    throw error;
+  }
+}
+
+export async function verifyEmail(rawToken, password) {
   const tokenHash = hashResetToken(rawToken);
-  const expiresAt = new Date(Date.now() + config.passwordResetTtlMinutes * 60 * 1000);
+  const user = await prisma.user.findFirst({
+    where: { verificationTokenHash: tokenHash, verificationExpiresAt: { gt: new Date() }, emailVerifiedAt: null },
+  });
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) throw invalidLink();
+  const updated = await prisma.user.updateMany({
+    where: {
+      emailVerifiedAt: null,
+      id: user.id,
+      passwordHash: user.passwordHash,
+      verificationTokenHash: tokenHash,
+      verificationExpiresAt: { gt: new Date() },
+    },
+    data: { emailVerifiedAt: new Date(), verificationTokenHash: null, verificationExpiresAt: null },
+  });
+  if (updated.count !== 1) throw invalidLink();
+  return { message: "Email verified. You can now sign in." };
+}
 
-  await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
-  await prisma.passwordResetToken.create({
-    data: { userId: user.id, tokenHash, expiresAt },
+export async function requestPasswordReset(email) {
+  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+  if (!user) return;
+
+  await prisma.passwordResetToken.deleteMany({ where: { userId: user.id, expiresAt: { lte: new Date() } } });
+  const raw = crypto.randomBytes(32).toString("hex");
+  const token = await prisma.passwordResetToken.create({
+    data: {
+      userId: user.id,
+      sessionVersion: user.sessionVersion,
+      tokenHash: hashResetToken(raw),
+      expiresAt: new Date(Date.now() + config.passwordResetTtlMinutes * 60 * 1000),
+    },
   });
 
-  const resetUrl = `${config.clientOrigin.replace(/\/$/, "")}/reset-password?token=${rawToken}`;
-  const emailResult = await sendPasswordResetEmail({ to: user.email, resetUrl });
-
-  if (emailResult.sent) {
-    const hint =
-      emailResult.via === "ethereal" && emailResult.previewUrl
-        ? "This is a dev test message — open the preview link below to see the email (not your real inbox)."
-        : `Check your inbox and spam folder. The link expires in ${config.passwordResetTtlMinutes} minutes.`;
-
-    return {
-      registered: true,
-      message:
-        emailResult.via === "ethereal"
-          ? "Test email sent (Ethereal). Gmail is not configured yet."
-          : "We emailed you a reset link.",
-      emailSent: true,
-      emailPreviewUrl: emailResult.previewUrl,
-      hint,
-    };
+  try {
+    await sendAuthEmail({
+      to: user.email,
+      subject: "Reset your The Screening Room password",
+      text: "Choose a new password using this link. It expires in "
+        + config.passwordResetTtlMinutes + " minutes:\n\n"
+        + accountLink("/reset-password", raw)
+        + "\n\nIf you did not request this, ignore this message.",
+    });
+  } catch (error) {
+    await prisma.passwordResetToken.deleteMany({ where: { id: token.id } });
+    throw error;
   }
-
-  const out = {
-    registered: true,
-    message: "Your account was found, but we could not send email.",
-    emailSent: false,
-    smtpConfigured: Boolean(config.smtp.user && config.smtp.pass),
-  };
-
-  if (config.exposePasswordResetLink) {
-    out.resetUrl = resetUrl;
-    out.hint =
-      "Use the reset link below. To receive mail at Gmail, set SMTP_USER and SMTP_PASS in backend/.env (Google App Password).";
-  } else {
-    out.hint = "Ask the site admin to configure Gmail SMTP in backend/.env.";
-  }
-
-  if (emailResult.reason === "send_failed") {
-    out.message = "Gmail SMTP rejected the message. Check SMTP_USER, SMTP_PASS (App Password), and try again.";
-    if (config.exposePasswordResetLink) out.resetUrl = resetUrl;
-    out.hint = emailResult.error || out.hint;
-  }
-
-  return out;
 }
 
 export async function resetPasswordWithToken(rawToken, newPassword) {
-  const token = typeof rawToken === "string" ? rawToken.trim() : "";
-  if (!token) {
-    const err = new Error("Reset token is required");
-    err.status = 400;
-    throw err;
-  }
-
-  const tokenHash = hashResetToken(token);
   const record = await prisma.passwordResetToken.findFirst({
-    where: { tokenHash },
-    include: { user: true },
+    where: { tokenHash: hashResetToken(rawToken), expiresAt: { gt: new Date() } },
+  });
+  if (!record) throw invalidLink();
+  const passwordHash = await hashPassword(newPassword);
+
+  await prisma.$transaction(async (transaction) => {
+    const changed = await transaction.user.updateMany({
+      where: { id: record.userId, sessionVersion: record.sessionVersion },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+    });
+    if (changed.count !== 1) throw invalidLink();
+    const used = await transaction.passwordResetToken.deleteMany({
+      where: { id: record.id, expiresAt: { gt: new Date() } },
+    });
+    if (used.count !== 1) throw invalidLink();
+    await transaction.passwordResetToken.deleteMany({ where: { userId: record.userId } });
   });
 
-  if (!record || record.expiresAt < new Date()) {
-    const err = new Error("This reset link is invalid or has expired");
-    err.status = 400;
-    throw err;
-  }
-
-  const passwordHash = await bcrypt.hash(newPassword, 12);
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
-    prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
-  ]);
-
-  return { message: "Password updated. You can sign in with your new password." };
+  return { message: "Password updated. Sign in with your new password." };
 }

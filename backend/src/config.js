@@ -22,21 +22,6 @@ export const config = {
   giphyApiKey: process.env.GIPHY_API_KEY || "",
   movieStaleDays: Number(process.env.MOVIE_STALE_DAYS) || 14,
   passwordResetTtlMinutes: Number(process.env.PASSWORD_RESET_TTL_MINUTES) || 60,
-  /** When SMTP is off, return reset link in API (local dev). Set false in production. */
-  exposePasswordResetLink:
-    process.env.PASSWORD_RESET_EXPOSE_LINK === "true" ||
-    process.env.NODE_ENV !== "production" ||
-    (process.env.CLIENT_ORIGIN || "").includes("localhost"),
-  /** When Gmail SMTP is missing, send via Ethereal test inbox (dev) and show preview URL. */
-  allowEtherealEmail:
-    process.env.USE_ETHEREAL_EMAIL !== "false" &&
-    (!process.env.SMTP_USER || !process.env.SMTP_PASS),
-  smtp: {
-    host: process.env.SMTP_HOST || "smtp.gmail.com",
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: process.env.SMTP_SECURE === "true",
-    user: process.env.SMTP_USER || "",
-    pass: process.env.SMTP_PASS || "",
-    from: process.env.SMTP_FROM || "",
-  },
+  authEmailApiKey: process.env.BREVO_API_KEY,
+  authEmailFrom: process.env.AUTH_EMAIL_FROM,
 };

@@ -95,7 +95,7 @@ cd backend; npm run db:push
 | `JWT_SECRET` | Yes (API mode) | Signs login tokens |
 | `TMDB_API_KEY` | Strongly recommended | Discover, details, recommendations |
 | `CLIENT_ORIGIN` | Yes | CORS — default `http://localhost:5173` |
-| `SMTP_*` | No | Password reset email (Gmail app password, etc.) |
+| `BREVO_API_KEY` and `AUTH_EMAIL_FROM` | For account email | Server-only Brevo key and verified sender email address |
 
 See [backend/README.md](./backend/README.md) for API routes.
 
@@ -145,7 +145,8 @@ docker compose exec -T db psql -U moviematch -d moviematch -c "UPDATE users SET 
 /community
 /profile        Edit profile, watch country, already seen list
 /login            Register / login (API mode)
-/forgot-password  Reset flow (SMTP or dev Ethereal)
+/forgot-password  Request a password reset email
+/verify-email     Confirm ownership of the signup email
 /admin/discover   Admin: hide/search titles (admin only)
 /movie/:id
 ```

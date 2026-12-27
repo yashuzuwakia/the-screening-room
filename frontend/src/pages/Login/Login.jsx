@@ -16,6 +16,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [watchRegion, setWatchRegion] = useState(DEFAULT_WATCH_REGION);
 
@@ -24,6 +25,7 @@ export default function Login() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
+    setNotice("");
     setLoading(true);
     try {
       if (useApi || isApiMode()) {
@@ -31,7 +33,13 @@ export default function Login() {
           mode === "register"
             ? { email, password, displayName, watchRegion }
             : { email, password, displayName };
-        await signInWithApi(payload, mode);
+        const result = await signInWithApi(payload, mode);
+        if (!result.user) {
+          setNotice(result.message);
+          setPassword("");
+          setMode("login");
+          return;
+        }
       } else {
         if (!displayName.trim()) return;
         signIn(displayName, watchRegion);
@@ -59,6 +67,7 @@ export default function Login() {
           <Popcorn size={22} strokeWidth={2.4} />
         </span>
         <h1 className="login__title">Welcome to The Screening Room</h1>
+        {notice && <p role="status">{notice}</p>}
         <p className="login__subtitle">
           {apiActive
             ? "Create an account to sync your watchlist and ratings."
@@ -134,7 +143,6 @@ export default function Login() {
             {mode === "login" && (
               <p className="login__forgot">
                 <Link to="/forgot-password">Forgot password?</Link>
-                <span className="login__forgot-note text-muted"> — registered email only</span>
               </p>
             )}
           </>
