@@ -2,7 +2,7 @@ import { Router } from "express";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
+import { saveBase64Image } from "../lib/imageUpload.js";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { config } from "../config.js";
@@ -14,59 +14,18 @@ if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
 
-const MIME_TO_EXT = {
-  "image/gif": ".gif",
-  "image/jpeg": ".jpg",
-  "image/jpg": ".jpg",
-  "image/pjpeg": ".jpg",
-  "image/png": ".png",
-  "image/webp": ".webp",
-  "image/x-png": ".png",
-};
-
 const uploadSchema = z.object({
   data: z.string().min(1),
   mimeType: z.string().min(3).max(64),
   name: z.string().max(200).optional(),
 });
 
-function extFromMime(mimeType, name) {
-  const normalized = mimeType.toLowerCase().split(";")[0].trim();
-  if (MIME_TO_EXT[normalized]) return MIME_TO_EXT[normalized];
-  const fromName = name ? path.extname(name).toLowerCase() : "";
-  if ([".gif", ".jpg", ".jpeg", ".png", ".webp"].includes(fromName)) {
-    return fromName === ".jpeg" ? ".jpg" : fromName;
-  }
-  return null;
-}
-
 const router = Router();
 
-router.post("/media/upload", requireAuth, (req, res, next) => {
+router.post("/media/upload", requireAuth, async (req, res, next) => {
   try {
     const { data, mimeType, name } = uploadSchema.parse(req.body);
-    const ext = extFromMime(mimeType, name);
-    if (!ext) {
-      return res.status(400).json({ error: "Only GIF, JPEG, PNG, or WebP images are allowed" });
-    }
-
-    let buffer;
-    try {
-      buffer = Buffer.from(data, "base64");
-    } catch {
-      return res.status(400).json({ error: "Invalid image data" });
-    }
-
-    if (buffer.length < 16) {
-      return res.status(400).json({ error: "Image file is too small" });
-    }
-    if (buffer.length > 5 * 1024 * 1024) {
-      return res.status(400).json({ error: "Image must be 5 MB or smaller" });
-    }
-
-    const filename = `${randomUUID()}${ext}`;
-    fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer);
-    const url = `/api/uploads/community/${filename}`;
+    const url = await saveBase64Image({ uploadDir: UPLOAD_DIR, uploadSubdir: "community", data, mimeType, name });
     res.status(201).json({ url });
   } catch (error) {
     if (error instanceof z.ZodError) {

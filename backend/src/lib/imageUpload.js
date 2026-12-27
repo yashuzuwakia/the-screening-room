@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
+import { config } from "../config.js";
 
 const MIME_TO_EXT = {
   "image/gif": ".gif",
@@ -30,9 +31,9 @@ export function ensureUploadDir(absoluteDir) {
 
 /**
  * @param {string} uploadSubdir e.g. "avatars" or "community"
- * @returns {string} public URL path `/api/uploads/<subdir>/<file>`
+ * @returns {Promise<string>} URL of the stored image
  */
-export function saveBase64Image({ uploadDir, uploadSubdir, data, mimeType, name, maxBytes = 5 * 1024 * 1024 }) {
+export async function saveBase64Image({ uploadDir, uploadSubdir, data, mimeType, name, maxBytes = 5 * 1024 * 1024 }) {
   const ext = extFromMime(mimeType, name);
   if (!ext) {
     const err = new Error("Only GIF, JPEG, PNG, or WebP images are allowed");
@@ -60,8 +61,24 @@ export function saveBase64Image({ uploadDir, uploadSubdir, data, mimeType, name,
     throw err;
   }
 
-  ensureUploadDir(uploadDir);
   const filename = `${randomUUID()}${ext}`;
+  if (config.storageUrl && config.storageKey) {
+    const objectPath = `screening-room-media/${uploadSubdir}/${filename}`;
+    const endpoint = `${config.storageUrl}/storage/v1/object`;
+    const contentType = { ".jpg": "image/jpeg", ".gif": "image/gif", ".png": "image/png", ".webp": "image/webp" }[ext];
+    const headers = { apikey: config.storageKey, "Content-Type": contentType };
+    if (!config.storageKey.startsWith("sb_secret_")) headers.Authorization = `Bearer ${config.storageKey}`;
+    const response = await fetch(`${endpoint}/${objectPath}`, {
+      method: "POST", headers, body: buffer, signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) {
+      const error = new Error("Image storage rejected the upload.");
+      error.status = 502;
+      throw error;
+    }
+    return `${endpoint}/public/${objectPath}`;
+  }
+  ensureUploadDir(uploadDir);
   fs.writeFileSync(path.join(uploadDir, filename), buffer);
   return `/api/uploads/${uploadSubdir}/${filename}`;
 }

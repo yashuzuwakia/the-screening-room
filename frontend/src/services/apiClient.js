@@ -1,4 +1,4 @@
-export const API_BASE = (import.meta.env.VITE_API_URL ?? "/api").replace(/\/$/, "");
+export const API_BASE = (import.meta.env.VITE_API_URL?.trim() || "/api").replace(/\/$/, "");
 export const AUTH_STORAGE_KEY = "moviematch:token";
 
 export function getAuthToken() {
@@ -53,4 +53,4 @@ export async function apiFetch(path, { method = "GET", body, auth = true } = {})
   return data;
 }
 
-export const isApiMode = () => import.meta.env.VITE_USE_API === "true" || Boolean(import.meta.env.VITE_API_URL);
+export const isApiMode = () => import.meta.env.VITE_USE_API === "true" || Boolean(import.meta.env.VITE_API_URL?.trim());

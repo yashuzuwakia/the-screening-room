@@ -9,6 +9,8 @@ for (const key of required) {
 }
 
 export const config = {
+  storageUrl: process.env.SUPABASE_URL?.replace(/\/$/, ""),
+  storageKey: process.env.SUPABASE_STORAGE_KEY,
   port: Number(process.env.PORT) || 5000,
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET || "dev-only-insecure-secret",

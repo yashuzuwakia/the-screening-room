@@ -20,7 +20,7 @@ const router = Router();
 router.post("/me/avatar", requireAuth, async (req, res, next) => {
   try {
     const { data, mimeType, name } = uploadSchema.parse(req.body);
-    const url = saveBase64Image({
+    const url = await saveBase64Image({
       uploadDir: AVATAR_UPLOAD_DIR,
       uploadSubdir: "avatars",
       data,
