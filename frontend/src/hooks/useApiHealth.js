@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { isApiMode } from "../services/apiClient.js";
+import { apiFetch, isApiMode } from "../services/apiClient.js";
 
 async function pingApi() {
-  const response = await fetch("/api/health", { headers: { Accept: "application/json" } });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("API unavailable");
+  const data = await apiFetch("/health", { auth: false });
   return Boolean(data.ok);
 }
 
