@@ -8,3 +8,23 @@
   opacity: 0.55;
   pointer-events: none;
 }
+
+.google-sign-in__button {
+  display: flex;
+  justify-content: center;
+}
+
+.google-sign-in__divider {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 0.85rem;
+}
+
+.google-sign-in__divider::before,
+.google-sign-in__divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-border);
+}

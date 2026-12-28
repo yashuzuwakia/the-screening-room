@@ -1,4 +1,4 @@
-const email = "yashletsgoo@gmail.com";
+import { PRIVACY_EMAIL as email } from "../../constants/privacy";
 
 export default function Privacy() {
   return (

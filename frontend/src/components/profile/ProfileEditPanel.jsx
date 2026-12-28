@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Camera, KeyRound, Loader2, MapPin, X } from "lucide-react";
+import { Camera, Loader2, MapPin, X } from "lucide-react";
 import { useProfile } from "../../hooks/useProfile";
 import { uploadProfileAvatar } from "../../services/authApi";
 import { resolveApiMediaUrl } from "../../utils/mediaUrl";
@@ -17,7 +16,7 @@ const REGION_OPTIONS = REGIONS.map((r) => ({
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 export default function ProfileEditPanel({ onClose }) {
-  const { name, avatarUrl, watchRegion, useApi, hasPassword, saveProfile, mergeUser } = useProfile();
+  const { name, avatarUrl, watchRegion, useApi, saveProfile, mergeUser } = useProfile();
   const formId = useId();
   const fileRef = useRef(null);
 
@@ -25,10 +24,6 @@ export default function ProfileEditPanel({ onClose }) {
   const [previewUrl, setPreviewUrl] = useState(avatarUrl);
   const [pendingAvatarUrl, setPendingAvatarUrl] = useState(undefined);
   const [country, setCountry] = useState(watchRegion);
-  const [changePassword, setChangePassword] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -57,7 +52,7 @@ export default function ProfileEditPanel({ onClose }) {
         mergeUser(user);
         setPreviewUrl(url ?? user?.avatarUrl);
         setPendingAvatarUrl(undefined);
-        setSuccess("Photo updated. Save if you changed your name or password.");
+        setSuccess("Photo updated.");
       } else {
         const reader = new FileReader();
         const dataUrl = await new Promise((resolve, reject) => {
@@ -92,21 +87,6 @@ export default function ProfileEditPanel({ onClose }) {
       return;
     }
 
-    if (changePassword) {
-      if (!useApi) {
-        setError("Password changes require an account with email sign-in.");
-        return;
-      }
-      if (!currentPassword || !newPassword) {
-        setError("Enter your current and new password.");
-        return;
-      }
-      if (newPassword !== confirmPassword) {
-        setError("New passwords do not match.");
-        return;
-      }
-    }
-
     const patch = { displayName: trimmed };
     if (pendingAvatarUrl !== undefined) {
       patch.avatarUrl = pendingAvatarUrl;
@@ -114,23 +94,11 @@ export default function ProfileEditPanel({ onClose }) {
     if (isValidRegion(country) && country.toUpperCase() !== watchRegion?.toUpperCase()) {
       patch.watchRegion = country.toUpperCase();
     }
-    if (changePassword && newPassword) {
-      patch.currentPassword = currentPassword;
-      patch.newPassword = newPassword;
-    }
-
     setBusy(true);
     try {
       await saveProfile(patch);
       setSuccess("Profile updated.");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setChangePassword(false);
       setPendingAvatarUrl(undefined);
-      if (changePassword) {
-        setTimeout(() => onClose?.(), 1200);
-      }
     } catch (err) {
       setError(err.message || "Could not save profile.");
     } finally {
@@ -215,68 +183,6 @@ export default function ProfileEditPanel({ onClose }) {
             options={REGION_OPTIONS}
           />
         </div>
-
-        {useApi && (
-          <div className="profile-edit__password-toggle">
-            {hasPassword && <label className="profile-edit__checkbox">
-              <input
-                type="checkbox"
-                checked={changePassword}
-                onChange={(e) => {
-                  setChangePassword(e.target.checked);
-                  if (!e.target.checked) {
-                    setCurrentPassword("");
-                    setNewPassword("");
-                    setConfirmPassword("");
-                  }
-                  setError("");
-                }}
-              />
-              <span>
-                <KeyRound size={16} aria-hidden /> Change password
-              </span>
-            </label>}
-          </div>
-        )}
-
-        {useApi && hasPassword && changePassword && (
-          <fieldset className="profile-edit__password">
-            <legend className="sr-only">Change password</legend>
-            <p className="text-muted profile-edit__password-hint">
-              Use <Link to="/forgot-password">forgot password</Link> if you are signed out on another device.
-            </p>
-            <label className="profile-edit__field">
-              <span>Current password</span>
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                autoComplete="current-password"
-                minLength={8}
-              />
-            </label>
-            <label className="profile-edit__field">
-              <span>New password</span>
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                autoComplete="new-password"
-                minLength={8}
-              />
-            </label>
-            <label className="profile-edit__field">
-              <span>Confirm new password</span>
-              <input
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                minLength={8}
-              />
-            </label>
-          </fieldset>
-        )}
 
         {error && <p className="profile-edit__feedback profile-edit__feedback--error">{error}</p>}
         {success && <p className="profile-edit__feedback profile-edit__feedback--ok">{success}</p>}

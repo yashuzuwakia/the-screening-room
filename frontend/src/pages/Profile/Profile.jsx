@@ -3,7 +3,6 @@ import { Link, Navigate } from "react-router-dom";
 import {
   ArrowRight,
   Bookmark,
-  Fingerprint,
   History,
   LayoutList,
   LogOut,
@@ -11,10 +10,10 @@ import {
   Search,
   Star,
   Trash2,
-  User,
+  MapPin,
 } from "lucide-react";
-import GoogleSignInButton from "../../components/common/GoogleSignInButton";
-import { linkGoogleAccount } from "../../services/authApi.js";
+import ProfileSecurity from "../../components/profile/ProfileSecurity";
+import { PRIVACY_EMAIL } from "../../constants/privacy";
 import EmptyState from "../../components/common/EmptyState";
 import ProfileEditPanel from "../../components/profile/ProfileEditPanel";
 import HiddenFromFindSection from "../../components/profile/HiddenFromFindSection";
@@ -58,36 +57,25 @@ function formatMemberSince(iso) {
   return new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: "numeric" }).format(date);
 }
 
-function roleLabel(role) {
-  if (role === "admin") return "Administrator";
-  return "Member";
-}
-
 export default function Profile() {
   const {
     name,
     email,
-    googleLinked,
-    hasPassword,
-    mergeUser,
     isHydrating,
     avatarUrl,
-    userId,
     createdAt,
-    role,
     useApi,
     isSignedIn,
     isAdmin,
     recentSearches,
     signOut,
     clearHistory,
-    watchRegion,
     watchRegionMeta,
   } = useProfile();
   const { items } = useWatchlist();
   const [editing, setEditing] = useState(false);
-  const [linkingGoogle, setLinkingGoogle] = useState(false);
   const avatarSrc = resolveApiMediaUrl(avatarUrl);
+  const memberSince = formatMemberSince(createdAt);
 
   if (isHydrating) return null;
   if (!isSignedIn) return <Navigate to="/login" replace />;
@@ -106,8 +94,13 @@ export default function Profile() {
           {avatarSrc ? <img src={avatarSrc} alt="" /> : name.charAt(0).toUpperCase()}
         </span>
         <div className="profile__identity">
-          <span className="eyebrow">Profile</span>
-          <h1 className="profile__name">Hi, {name}</h1>
+          <h1 className="profile__name">{name}</h1>
+          {email && <p className="text-muted profile__email">{email}</p>}
+          <div className="profile__summary text-muted">
+            <span><MapPin size={15} aria-hidden /> {watchRegionMeta.label} {watchRegionMeta.flag}</span>
+            {memberSince && <span>Member since {memberSince}</span>}
+            {isAdmin && <span>Administrator</span>}
+          </div>
         </div>
         <div className="profile__header-actions">
           <button type="button" className="btn btn--secondary" onClick={() => setEditing((v) => !v)}>
@@ -120,72 +113,6 @@ export default function Profile() {
       </header>
 
       {editing && <ProfileEditPanel onClose={() => setEditing(false)} />}
-
-      <section className="profile__section profile__section--account" aria-labelledby="profile-account-heading">
-        <h2 id="profile-account-heading" className="profile__section-title">
-          <User size={20} /> Your account
-        </h2>
-        <dl className="profile__account-grid">
-          <div className="profile__account-row">
-            <dt>Display name</dt>
-            <dd>{name || "—"}</dd>
-          </div>
-          <div className="profile__account-row">
-            <dt>Email</dt>
-            <dd>{email?.trim() ? email : useApi ? "—" : "Local session (no email)"}</dd>
-          </div>
-          {userId && (
-            <div className="profile__account-row">
-              <dt>User ID</dt>
-              <dd className="profile__account-mono" title={userId}>
-                <Fingerprint size={14} aria-hidden />
-                {userId}
-              </dd>
-            </div>
-          )}
-          <div className="profile__account-row">
-            <dt>Role</dt>
-            <dd>
-              <span className={`profile__role-pill${isAdmin ? " is-admin" : ""}`}>{roleLabel(role)}</span>
-            </dd>
-          </div>
-          <div className="profile__account-row">
-            <dt>Watch country</dt>
-            <dd>
-              {watchRegionMeta.label} {watchRegionMeta.flag}{" "}
-              <span className="profile__account-code text-muted">({watchRegion})</span>
-            </dd>
-          </div>
-          {formatMemberSince(createdAt) && (
-            <div className="profile__account-row">
-              <dt>Member since</dt>
-              <dd>{formatMemberSince(createdAt)}</dd>
-            </div>
-          )}
-        </dl>
-        {useApi && googleLinked && <p role="status">Google is linked to this account.</p>}
-        {useApi && hasPassword && !googleLinked && (
-          <div>
-            <button type="button" className="btn btn--secondary"
-              aria-expanded={linkingGoogle} onClick={() => setLinkingGoogle((open) => !open)}>
-              {linkingGoogle ? "Cancel Google linking" : "Link a Google account"}
-            </button>
-            {linkingGoogle && (
-              <>
-                <p className="text-muted">Use Google to sign in to this same account. Your email, watchlist, and posts stay with it.</p>
-                <GoogleSignInButton linkAccount onCredential={async (payload) => {
-                  const result = await linkGoogleAccount(payload);
-                  mergeUser(result.user);
-                  setLinkingGoogle(false);
-                }} />
-              </>
-            )}
-          </div>
-        )}
-        <p className="profile__account-note text-muted">
-          Watch country affects Discover and where to watch links. Edit it in <strong>Edit profile</strong>.
-        </p>
-      </section>
 
       {isAdmin && (
         <section className="profile__admin" aria-labelledby="profile-admin-heading">
@@ -291,6 +218,21 @@ export default function Profile() {
       )}
 
       <HiddenFromFindSection />
+
+      {useApi && (
+        <div className="profile__settings">
+          <ProfileSecurity />
+          <section className="profile__settings-card" aria-labelledby="profile-privacy-heading">
+            <h2 className="profile__section-title" id="profile-privacy-heading">Privacy &amp; data</h2>
+            <div className="profile__settings-row"><Link to="/privacy">Privacy Policy</Link></div>
+            <details className="profile__deletion">
+              <summary>Request account deletion</summary>
+              <p className="text-muted">Email us from the address on your account. After confirming ownership, we aim to remove your profile, watchlist, verdicts, and posts within 30 days.</p>
+              <a className="btn btn--secondary btn--sm" href={"mailto:" + PRIVACY_EMAIL + "?subject=Screening%20Room%20account%20deletion"}>Email a deletion request</a>
+            </details>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

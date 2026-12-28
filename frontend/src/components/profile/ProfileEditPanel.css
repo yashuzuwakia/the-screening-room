@@ -120,64 +120,13 @@
   letter-spacing: 0.02em;
 }
 
-.profile-edit__password-toggle {
-  margin-top: 0.25rem;
-}
-
-.profile-edit__checkbox {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.profile-edit__checkbox span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.profile-edit__checkbox input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--color-accent);
-}
-
-.profile-edit__password {
-  margin: 0;
-  padding: 1rem 1.1rem;
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.profile-edit__password legend {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  padding: 0 0.25rem;
-}
-
-.profile-edit__password-hint {
-  margin: 0.35rem 0 0.85rem;
-  font-size: 0.88rem;
-}
-
 .profile-edit__feedback {
   margin: 0;
   font-size: 0.92rem;
 }
 
-.profile-edit__feedback--error {
-  color: var(--color-danger, #f87171);
-}
-
-.profile-edit__feedback--ok {
-  color: var(--color-success, #4ade80);
-}
+.profile-edit__feedback--error { color: var(--color-danger, #f87171); }
+.profile-edit__feedback--ok { color: var(--color-success, #4ade80); }
 
 .profile-edit__actions {
   display: flex;

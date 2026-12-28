@@ -76,6 +76,8 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
           size: "large",
           text: "continue_with",
           theme: "outline",
+          shape: "pill",
+          logo_alignment: "left",
           width: Math.floor(Math.min(element.clientWidth || 300, 320)),
         });
         setReady(true);
@@ -98,7 +100,7 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
           <input ref={password} type="password" autoComplete="current-password" maxLength={128} />
         </label>
       )}
-      <div ref={container} className={busy || error ? "google-sign-in__disabled" : undefined}
+      <div ref={container} className={`google-sign-in__button${busy || error ? " google-sign-in__disabled" : ""}`}
         aria-busy={busy} inert={busy || Boolean(error)} />
       {busy && <p role="status">Checking your Google sign-in…</p>}
       {error && (
@@ -111,7 +113,7 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
           }}>Try Google again</button>
         </>
       )}
-      {!linkAccount && ready && <p className="text-muted">or use email and password</p>}
+      {!linkAccount && ready && <p className="google-sign-in__divider text-muted">or use email and password</p>}
     </div>
   );
 }
