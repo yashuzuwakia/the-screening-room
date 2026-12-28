@@ -1,3 +1,37 @@
+.search-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 24px;
+}
+.search-modes a {
+  padding: 10px 14px;
+  border-radius: 24px;
+  font-size: .9rem;
+}
+.search-modes [aria-current] {
+  background: #f5c518;
+  color: #141416;
+  font-weight: 700;
+}
+.plot-form, .plot-result {
+  display: grid;
+  gap: 14px;
+  max-width: 650px;
+  justify-items: start;
+}
+.plot-form textarea, .plot-result {
+  width: 100%;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #414149;
+  background: #17171c;
+  color: #fafafa;
+  font: inherit;
+  resize: vertical;
+}
+.plot-form textarea:focus { outline: 2px solid #f5c518; }
+
 .search__header {
   padding-block: 32px 8px;
   display: flex;

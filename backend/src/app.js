@@ -1,4 +1,6 @@
 import express from "express";
+import { optionalAuth } from "./middleware/auth.js";
+import { describeMovie } from "./services/plotSearch.js";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
@@ -49,6 +51,7 @@ export function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/auth", profileAvatarRoutes);
   app.use("/api/movies", movieRoutes);
+  app.post("/api/describe", optionalAuth, describeMovie);
   app.use("/api/watchlist", watchlistRoutes);
   app.use("/api/seen", seenRoutes);
   app.use("/api/recommendations", recommendationRoutes);

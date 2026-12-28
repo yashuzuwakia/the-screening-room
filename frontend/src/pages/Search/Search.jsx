@@ -10,6 +10,7 @@ import { useProfile } from "../../hooks/useProfile";
 import { SEARCH_SORT_OPTIONS } from "../../utils/movieSearch";
 import { pushRecentMovieSearch, readRecentMovieSearches } from "../../utils/recentMovieSearches";
 import "./Search.css";
+import PlotSearch from "./PlotSearch";
 
 const MIN_RATING_OPTIONS = [
   { value: "", label: "Any rating", hint: "All scores" },
@@ -54,6 +55,22 @@ function writeSearchParams(prev, changes) {
 }
 
 export default function Search() {
+  const [params] = useSearchParams();
+  const describe = params.get("mode") === "describe";
+  const titleParams = new URLSearchParams(params);
+  titleParams.delete("mode");
+  return (
+    <div className="page search">
+      <nav className="container search-modes" aria-label="Search method">
+        <Link aria-current={!describe ? "page" : undefined} to={`/search?${titleParams}`}>Search by title</Link>
+        <Link aria-current={describe ? "page" : undefined} to={`/search?${titleParams}&mode=describe`}>Describe a movie</Link>
+      </nav>
+      {describe ? <PlotSearch /> : <TitleSearch />}
+    </div>
+  );
+}
+
+function TitleSearch() {
   const { watchRegionMeta } = useProfile();
   const [searchParams, setSearchParams] = useSearchParams();
   const { q: urlQuery, sort, year, minRating, page } = useMemo(
@@ -116,7 +133,7 @@ export default function Search() {
   const loadingMore = isLoading && page > 1;
 
   return (
-    <div className="page search">
+    <div>
       <div className="container search__header">
         <span className="eyebrow">Find a title</span>
         <h1 className="search__title">Search movies</h1>
