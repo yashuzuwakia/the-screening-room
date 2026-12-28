@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAsync } from "./useAsync";
 import {
   getGlobalPopularMovies,
@@ -47,7 +47,7 @@ export function useMovieSearch(query, options = {}) {
   const region = options.region ?? watchRegion;
 
   const fetcher = useCallback(
-    () => searchMovies(trimmed, { sort, year, minRating, page, region }),
+    (signal) => searchMovies(trimmed, { sort, year, minRating, page, region, signal }),
     [trimmed, sort, year, minRating, page, region],
   );
   return useAsync(fetcher);
@@ -55,11 +55,23 @@ export function useMovieSearch(query, options = {}) {
 
 export function useMovieSuggest(query, { enabled = true, limit = 8 } = {}) {
   const trimmed = typeof query === "string" ? query.trim() : "";
-  const fetcher = useCallback(() => {
-    if (!enabled || trimmed.length < 2) return Promise.resolve({ suggestions: [], query: trimmed });
-    return suggestMovies(trimmed, limit);
-  }, [trimmed, enabled, limit]);
-  return useAsync(fetcher);
+  const [settledQuery, setSettledQuery] = useState("");
+  useEffect(() => {
+    if (!enabled || trimmed.length < 2) return;
+    const timer = window.setTimeout(() => setSettledQuery(trimmed), 250);
+    return () => window.clearTimeout(timer);
+  }, [enabled, trimmed]);
+  const requestQuery = enabled && trimmed === settledQuery ? settledQuery : "";
+  const fetcher = useCallback((signal) => {
+    if (!requestQuery) return Promise.resolve(null);
+    return suggestMovies(requestQuery, limit, signal);
+  }, [requestQuery, limit]);
+  const result = useAsync(fetcher);
+  return {
+    ...result,
+    data: requestQuery ? result.data : null,
+    isLoading: enabled && trimmed.length >= 2 && (!requestQuery || result.isLoading),
+  };
 }
 
 export function useMovieDetails(id) {

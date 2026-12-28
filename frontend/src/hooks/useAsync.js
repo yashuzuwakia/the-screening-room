@@ -6,13 +6,13 @@ export function useAsync(fetcher, revision = 0) {
   const [state, setState] = useState({ fetcher: null, data: null, error: null });
 
   useEffect(() => {
-    let cancelled = false;
-    fetcher().then(
-      (data) => !cancelled && setState({ fetcher, revision, data, error: null }),
-      (error) => !cancelled && setState({ fetcher, revision, data: null, error }),
+    const controller = new AbortController();
+    fetcher(controller.signal).then(
+      (data) => !controller.signal.aborted && setState({ fetcher, revision, data, error: null }),
+      (error) => !controller.signal.aborted && setState({ fetcher, revision, data: null, error }),
     );
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [fetcher, revision]);
 

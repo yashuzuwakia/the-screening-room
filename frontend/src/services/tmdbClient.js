@@ -15,7 +15,7 @@ export class TmdbError extends Error {
 // Requests are cached per URL for the session so navigating back and forth doesn't refetch.
 const cache = new Map();
 
-export function tmdbFetch(path, params = {}) {
+export function tmdbFetch(path, params = {}, { signal } = {}) {
   if (!isTmdbConfigured) {
     return Promise.reject(new TmdbError("TMDB API key is not configured", 0));
   }
@@ -29,13 +29,15 @@ export function tmdbFetch(path, params = {}) {
   });
 
   const cacheKey = url.toString();
+  const requestMovieData = () => fetch(url, { signal }).then((response) => {
+    if (!response.ok) {
+      throw new TmdbError(`TMDB request failed (${response.status})`, response.status);
+    }
+    return response.json();
+  });
+  if (signal) return requestMovieData();
   if (!cache.has(cacheKey)) {
-    const request = fetch(url).then((response) => {
-      if (!response.ok) {
-        throw new TmdbError(`TMDB request failed (${response.status})`, response.status);
-      }
-      return response.json();
-    });
+    const request = requestMovieData();
     request.catch(() => cache.delete(cacheKey));
     cache.set(cacheKey, request);
   }

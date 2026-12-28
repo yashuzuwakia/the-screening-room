@@ -14,7 +14,7 @@ export function setAuthToken(token) {
   else localStorage.removeItem(AUTH_STORAGE_KEY);
 }
 
-export async function apiFetch(path, { method = "GET", body, auth = true } = {}) {
+export async function apiFetch(path, { method = "GET", body, auth = true, signal } = {}) {
   const headers = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -28,6 +28,7 @@ export async function apiFetch(path, { method = "GET", body, auth = true } = {})
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: "no-store",
+    signal,
   });
 
   if (response.status === 204) return null;

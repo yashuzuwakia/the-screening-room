@@ -16,6 +16,7 @@ async function withFallback(remote, local) {
   try {
     return await remote();
   } catch (error) {
+    if (error.name === "AbortError") throw error;
     console.warn("[movieService] TMDB unavailable, using offline catalog.", error);
     return local();
   }
@@ -28,6 +29,7 @@ async function preferApi(apiCall, clientFallback) {
   try {
     return await apiCall();
   } catch (error) {
+    if (error.name === "AbortError") throw error;
     console.warn("[movieService] API unavailable, using TMDB in the browser.", error);
     return clientFallback();
   }
@@ -157,7 +159,7 @@ async function searchFromClient(query, options = {}) {
 
   return withFallback(
     async () => {
-      const data = await tmdbFetch("/search/movie", tmdbParams);
+      const data = await tmdbFetch("/search/movie", tmdbParams, { signal: options.signal });
       const raw = withPosters(data.results ?? []);
       const movies = applySearchOptions(raw, q, options);
       return {
@@ -176,12 +178,12 @@ async function searchFromClient(query, options = {}) {
   );
 }
 
-async function suggestFromClient(query, limit = 8) {
+async function suggestFromClient(query, limit = 8, signal) {
   const q = query.trim();
   if (q.length < 2) return { suggestions: [], query: q };
   return withFallback(
     async () => {
-      const data = await tmdbFetch("/search/movie", { query: q, page: 1, include_adult: false });
+      const data = await tmdbFetch("/search/movie", { query: q, page: 1, include_adult: false }, { signal });
       const suggestions = rankSearchResults(withPosters(data.results ?? []), q).slice(0, limit);
       return { suggestions, query: q };
     },
@@ -210,18 +212,18 @@ export function searchMovies(query, options = {}) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return Promise.resolve({ ...EMPTY_SEARCH, query: q });
   return preferApi(
-    () => apiFetch(`/movies/search?${searchQueryParams(q, options)}`, { auth: false }),
+    () => apiFetch(`/movies/search?${searchQueryParams(q, options)}`, { auth: false, signal: options.signal }),
     () => searchFromClient(q, options),
   );
 }
 
-export function suggestMovies(query, limit = 8) {
+export function suggestMovies(query, limit = 8, signal) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return Promise.resolve({ suggestions: [], query: q });
   return preferApi(
     () =>
-      apiFetch(`/movies/search/suggest?q=${encodeURIComponent(q)}&limit=${limit}`, { auth: false }),
-    () => suggestFromClient(q, limit),
+      apiFetch(`/movies/search/suggest?q=${encodeURIComponent(q)}&limit=${limit}`, { auth: false, signal }),
+    () => suggestFromClient(q, limit, signal),
   );
 }
 

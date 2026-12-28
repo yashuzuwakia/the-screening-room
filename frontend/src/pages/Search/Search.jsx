@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { History, SearchX } from "lucide-react";
 import MovieGrid from "../../components/movie/MovieGrid";
@@ -64,7 +64,6 @@ export default function Search() {
   const [inputQuery, setInputQuery] = useState(urlQuery);
   const [recentSearches, setRecentSearches] = useState(() => readRecentMovieSearches());
   const [pageCache, setPageCache] = useState(null);
-  const skipDebounceRef = useRef(false);
   const [previousUrlQuery, setPreviousUrlQuery] = useState(urlQuery);
 
   if (urlQuery !== previousUrlQuery) {
@@ -77,7 +76,6 @@ export default function Search() {
     (raw) => {
       const q = raw.trim();
       setInputQuery(q);
-      skipDebounceRef.current = true;
       if (q.length >= 2) setRecentSearches(pushRecentMovieSearch(q));
       const next = writeSearchParams(searchParams, { q: q.length >= 2 ? q : "" });
       setSearchParams(next, { replace: true });
@@ -87,10 +85,6 @@ export default function Search() {
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
-      if (skipDebounceRef.current) {
-        skipDebounceRef.current = false;
-        return;
-      }
       const q = inputQuery.trim();
       if (q === urlQuery) return;
       if (q.length < 2) {

@@ -72,7 +72,6 @@ export default function MovieSearchBar({
 
   const goToSearch = (raw) => {
     const q = raw.trim();
-    recordRecent(q);
     if (q.length < 2) {
       navigate("/search");
       return;
@@ -87,12 +86,12 @@ export default function MovieSearchBar({
 
   const commit = (raw) => {
     const q = raw.trim();
-    recordRecent(q);
+    setOpen(false);
     if (onSearchSubmit) {
       onSearchSubmit(q);
-      setOpen(false);
       return;
     }
+    recordRecent(q);
     goToSearch(q);
   };
 
@@ -106,6 +105,11 @@ export default function MovieSearchBar({
   };
 
   const onKeyDown = (event) => {
+    if (event.key === "Escape" && open) {
+      setOpen(false);
+      setActiveIndex(-1);
+      return;
+    }
     if (!showSuggestions || !open || !suggestions.length) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -113,9 +117,6 @@ export default function MovieSearchBar({
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
-    } else if (event.key === "Escape") {
-      setOpen(false);
-      setActiveIndex(-1);
     }
   };
 
@@ -144,6 +145,7 @@ export default function MovieSearchBar({
           role="combobox"
           aria-expanded={showSuggestions && open && suggestions.length > 0}
           aria-controls={showSuggestions ? listId : undefined}
+          aria-activedescendant={activeIndex >= 0 && suggestions[activeIndex] ? `${listId}-${activeIndex}` : undefined}
           aria-autocomplete="list"
         />
       </form>
@@ -161,6 +163,7 @@ export default function MovieSearchBar({
               {suggestions.map((movie, index) => (
                 <li key={movie.id} role="presentation">
                   <button
+                    id={`${listId}-${index}`}
                     type="button"
                     role="option"
                     aria-selected={index === activeIndex}
