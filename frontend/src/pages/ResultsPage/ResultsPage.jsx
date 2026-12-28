@@ -10,7 +10,6 @@ import ScoreBar from "../../components/common/ScoreBar";
 import EmptyState from "../../components/common/EmptyState";
 import PageLoader from "../../components/common/PageLoader";
 import { useResultsRecommendations } from "../../hooks/useResultsRecommendations";
-import { useProfile } from "../../hooks/useProfile";
 import { useMovieDetails } from "../../hooks/useMovies";
 import { fetchSeenTmdbIds } from "../../services/seenApi";
 import { explainMatch } from "../../services/recommendationEngine";
@@ -59,7 +58,6 @@ function ResultsView({ search, prefs, resumeLast }) {
   const [passedIds, setPassedIds] = useState(() => loadPassedIds(search));
   const [seenIds, setSeenIds] = useState(() => loadSeenMovieIds());
   const [batchExcludeIds, setBatchExcludeIds] = useState([]);
-  const { watchRegionMeta } = useProfile();
 
   useEffect(() => {
     let cancelled = false;
