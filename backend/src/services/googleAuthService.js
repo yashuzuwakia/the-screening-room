@@ -75,9 +75,9 @@ export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   if (linked) throw authError("Verify your account email before signing in.", 403);
 
   const emailOwner = await prisma.user.findUnique({ where: { email: identity.email }, select: { id: true } });
-  if (emailOwner) throw authError("Sign in with your existing password, then link Google from your profile.", 409);
+  if (emailOwner) throw authError("Use your existing sign-in method for this email. If you registered with a password, you can reset it on the sign-in page.", 409);
   if (!identity.hosted) {
-    throw authError("Create an email and password account first, then link this Google account from your profile.", 403);
+    throw authError("Use email and password to register with this email address.", 403);
   }
 
   try {
@@ -98,32 +98,22 @@ export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   }
 }
 
-export async function linkGoogleAccount(user, { credential, nonce, password }) {
-  if (!user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
-    throw authError("Enter your current Screening Room password to link Google.", 401);
+export async function chooseSignInMethod(user, body) {
+  if (!user.googleIdentity || !user.passwordHash) throw authError("This account already uses one sign-in method.", 409);
+  if (body.method === "google") {
+    const identity = await googleIdentity(body.credential, body.nonce, user);
+    if (identity.subject !== user.googleIdentity.subject) throw authError("Choose the Google account already connected to this profile.", 403);
+  } else if (!(await bcrypt.compare(body.password, user.passwordHash))) {
+    throw authError("Incorrect current password.", 401);
   }
-
-  const identity = await googleIdentity(credential, nonce, user);
-  const emailOwner = await prisma.user.findUnique({ where: { email: identity.email }, select: { id: true } });
-  if (emailOwner && emailOwner.id !== user.id) {
-    throw authError("This Google email is used by a different Screening Room account.", 409);
-  }
-
-  try {
-    const updated = await prisma.user.update({
-      where: {
-        id: user.id,
-        sessionVersion: user.sessionVersion,
-        googleIdentity: null,
-        emailVerifiedAt: { not: null },
-      },
-      data: { googleIdentity: { create: { subject: identity.subject } } },
-      include: { googleIdentity: true },
-    });
-    return { user: toPublicUser(updated) };
-  } catch (error) {
-    if (error.code === "P2002") throw authError("This Google account is already linked.", 409);
-    if (error.code === "P2025") throw authError("Your account already has Google linked or your session changed.", 409);
-    throw error;
-  }
+  const updated = await prisma.user.update({
+    where: { id: user.id, sessionVersion: user.sessionVersion, passwordHash: user.passwordHash },
+    data: {
+      sessionVersion: { increment: 1 },
+      ...(body.method === "google" ? { passwordHash: null } : { googleIdentity: { delete: true } }),
+      passwordResetTokens: { deleteMany: {} },
+    },
+    include: { googleIdentity: true },
+  });
+  return sessionFor(updated);
 }

@@ -77,9 +77,9 @@ export function verifyEmail(token, password) {
   return apiFetch("/auth/verify-email", { method: "POST", body: { token, password }, auth: false });
 }
 
-export function requestGoogleChallenge(linkAccount) {
-  const path = linkAccount ? "/auth/me/google/challenge" : "/auth/google/challenge";
-  return apiFetch(path, { method: "POST", auth: linkAccount });
+export function requestGoogleChallenge(confirmGoogle) {
+  const path = confirmGoogle ? "/auth/me/sign-in-method/challenge" : "/auth/google/challenge";
+  return apiFetch(path, { method: "POST", auth: confirmGoogle });
 }
 
 export async function loginWithGoogle({ credential, nonce, watchRegion }) {
@@ -90,6 +90,8 @@ export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   return result;
 }
 
-export function linkGoogleAccount({ credential, nonce, password }) {
-  return apiFetch("/auth/me/google", { method: "POST", body: { credential, nonce, password } });
+export async function chooseSignInMethod(body) {
+  const result = await apiFetch("/auth/me/sign-in-method", { method: "POST", body });
+  setAuthToken(result.token);
+  return result.user;
 }

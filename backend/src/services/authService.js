@@ -156,7 +156,7 @@ export async function updateProfile(userId, { displayName, avatarUrl, watchRegio
     return toPublicUser(user);
   }
 
-  const updated = await prisma.user.update({ where: { id: userId }, data, include: { googleIdentity: true } });
+  const updated = await prisma.user.update({ where: { id: userId, ...(data.passwordHash ? { passwordHash: user.passwordHash, sessionVersion: user.sessionVersion } : {}) }, data, include: { googleIdentity: true } });
   return toPublicUser(updated);
 }
 
@@ -276,7 +276,7 @@ export async function resetPasswordWithToken(rawToken, newPassword) {
 
   await prisma.$transaction(async (transaction) => {
     const changed = await transaction.user.updateMany({
-      where: { id: record.userId, sessionVersion: record.sessionVersion },
+      where: { id: record.userId, sessionVersion: record.sessionVersion, passwordHash: { not: null } },
       data: { passwordHash, sessionVersion: { increment: 1 } },
     });
     if (changed.count !== 1) throw invalidLink();

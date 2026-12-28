@@ -30,9 +30,8 @@ function loadGoogle() {
   return scriptLoad;
 }
 
-export default function GoogleSignInButton({ linkAccount = false, onCredential }) {
+export default function GoogleSignInButton({ confirmGoogle = false, onCredential }) {
   const container = useRef(null);
-  const password = useRef(null);
   const submitting = useRef(false);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
@@ -45,7 +44,7 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
     setBusy(true);
     setError("");
     try {
-      await onCredential({ credential, nonce, password: password.current?.value });
+      await onCredential({ credential, nonce });
     } catch (failure) {
       if (isCurrent()) setError(failure.message || "Google sign-in failed.");
     } finally {
@@ -57,7 +56,7 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
   useEffect(() => {
     let cancelled = false;
     const element = container.current;
-    requestGoogleChallenge(linkAccount)
+    requestGoogleChallenge(confirmGoogle)
       .then(async (challenge) => {
         if (!challenge.enabled || cancelled) return;
         const google = await loadGoogle();
@@ -90,16 +89,10 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
       cancelled = true;
       element.replaceChildren();
     };
-  }, [attempt, linkAccount]);
+  }, [attempt, confirmGoogle]);
 
   return (
     <div className={ready || error ? "google-sign-in" : undefined}>
-      {linkAccount && ready && (
-        <label className="login__field">
-          <span>Current Screening Room password</span>
-          <input ref={password} type="password" autoComplete="current-password" maxLength={128} />
-        </label>
-      )}
       <div ref={container} className={`google-sign-in__button${busy || error ? " google-sign-in__disabled" : ""}`}
         aria-busy={busy} inert={busy || Boolean(error)} />
       {busy && <p role="status">Checking your Google sign-in…</p>}
@@ -113,7 +106,7 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
           }}>Try Google again</button>
         </>
       )}
-      {!linkAccount && ready && <p className="google-sign-in__divider text-muted">or use email and password</p>}
+      {!confirmGoogle && ready && <p className="google-sign-in__divider text-muted">or use email and password</p>}
     </div>
   );
 }

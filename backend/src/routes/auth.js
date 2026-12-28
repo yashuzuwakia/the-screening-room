@@ -8,7 +8,7 @@ import {
   updateProfile,
   verifyEmail,
 } from "../services/authService.js";
-import { createGoogleChallenge, linkGoogleAccount, loginWithGoogle } from "../services/googleAuthService.js";
+import { createGoogleChallenge, chooseSignInMethod, loginWithGoogle } from "../services/googleAuthService.js";
 import { requireAuth } from "../middleware/auth.js";
 import { toPublicUser } from "../services/authService.js";
 import { passwordResetDeliveryStatus, requireAuthEmail } from "../services/emailService.js";
@@ -98,20 +98,24 @@ router.post("/google", limitAuth(15), async (req, res, next) => {
   }
 });
 
-router.post("/me/google/challenge", requireAuth, limitAuth(30), (req, res, next) => {
+router.post("/me/sign-in-method/challenge", requireAuth, limitAuth(30), (req, res, next) => {
   try {
+    if (!req.user.googleIdentity || !req.user.passwordHash) return res.sendStatus(409);
     res.set("Cache-Control", "no-store").json(createGoogleChallenge(req.user));
   } catch (error) {
     next(error);
   }
 });
 
-router.post("/me/google", requireAuth, limitAuth(10), async (req, res, next) => {
+router.post("/me/sign-in-method", requireAuth, limitAuth(10), async (req, res, next) => {
   try {
-    const body = googleCredentials.extend({ password: z.string().min(1).max(128) }).parse(req.body);
-    res.json(await linkGoogleAccount(req.user, body));
+    const body = z.discriminatedUnion("method", [
+      googleCredentials.extend({ method: z.literal("google") }),
+      z.object({ method: z.literal("password"), password: z.string().min(1).max(128) }),
+    ]).parse(req.body);
+    res.json(await chooseSignInMethod(req.user, body));
   } catch (error) {
-    if (error instanceof z.ZodError) return res.status(400).json({ error: "Enter your password to link Google." });
+    if (error instanceof z.ZodError) return res.status(400).json({ error: "Confirm the sign-in method you want to keep." });
     next(error);
   }
 });

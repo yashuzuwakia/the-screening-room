@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { useProfile } from "../../hooks/useProfile";
-import { linkGoogleAccount } from "../../services/authApi.js";
+import { chooseSignInMethod } from "../../services/authApi.js";
 import GoogleSignInButton from "../common/GoogleSignInButton";
 
 export default function ProfileSecurity() {
@@ -43,23 +43,38 @@ export default function ProfileSecurity() {
       <h2 className="profile__section-title" id="profile-security-heading"><ShieldCheck size={20} /> Sign-in &amp; security</h2>
       <div className="profile__settings-row">
         <div>
-          <strong>Sign-in methods</strong>
+          <strong>{hasPassword && googleLinked ? "Sign-in methods" : "Sign-in method"}</strong>
           <p className="text-muted">{[googleLinked && "Google", hasPassword && "Email and password"].filter(Boolean).join(" · ")}</p>
         </div>
-        {hasPassword && !googleLinked && (
+        {hasPassword && googleLinked && (
           <button type="button" className="btn btn--secondary btn--sm" aria-expanded={panel === "google"} onClick={() => togglePanel("google")} disabled={saving}>
-            {panel === "google" ? "Cancel" : "Connect Google"}
+            {panel === "google" ? "Cancel" : "Choose one method"}
           </button>
         )}
       </div>
-      {panel === "google" && hasPassword && !googleLinked && (
+      {panel === "google" && hasPassword && googleLinked && (
         <div className="profile__settings-panel">
-          <p className="text-muted">Add Google as a way to sign in to your existing profile.</p>
-          <GoogleSignInButton linkAccount onCredential={async (payload) => {
-            const result = await linkGoogleAccount(payload);
-            mergeUser(result.user);
+          <p>Keep one sign-in method for this profile. Your watchlist and posts stay with it. Confirm the method you want to keep below.</p>
+          <strong>Keep Google and remove password sign-in</strong>
+          <GoogleSignInButton confirmGoogle onCredential={async (payload) => {
+            mergeUser(await chooseSignInMethod({ ...payload, method: "google" }));
             setPanel(null);
           }} />
+          <form className="profile-edit__form" onSubmit={async (event) => {
+            event.preventDefault();
+            const password = new FormData(event.currentTarget).get("password");
+            setSaving(true);
+            setError("");
+            try {
+              mergeUser(await chooseSignInMethod({ method: "password", password }));
+              setPanel(null);
+            } catch (failure) { setError(failure.message); }
+            finally { setSaving(false); }
+          }}>
+            <label className="profile-edit__field">Current password<input name="password" type="password" autoComplete="current-password" required /></label>
+            <button className="btn btn--secondary" disabled={saving}>Keep password and remove Google sign-in</button>
+            {error && <p role="alert">{error}</p>}
+          </form>
         </div>
       )}
       {hasPassword && (
