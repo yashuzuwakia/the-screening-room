@@ -1,0 +1,10 @@
+.google-sign-in {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+}
+
+.google-sign-in__disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}

@@ -8,6 +8,7 @@ import {
   updateProfile,
   verifyEmail,
 } from "../services/authService.js";
+import { createGoogleChallenge, linkGoogleAccount, loginWithGoogle } from "../services/googleAuthService.js";
 import { requireAuth } from "../middleware/auth.js";
 import { toPublicUser } from "../services/authService.js";
 import { passwordResetDeliveryStatus, requireAuthEmail } from "../services/emailService.js";
@@ -72,6 +73,47 @@ const forgotSchema = z.object({
 const resetSchema = z.object({
   token: z.string().min(16).max(128),
   password: z.string().min(8).max(128),
+});
+
+const googleCredentials = z.object({
+  credential: z.string().min(1).max(10000),
+  nonce: z.string().regex(/^[a-f0-9]{64}$/),
+  watchRegion: z.string().length(2).optional(),
+});
+
+router.post("/google/challenge", limitAuth(30), (_req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store").json(createGoogleChallenge());
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/google", limitAuth(15), async (req, res, next) => {
+  try {
+    res.json(await loginWithGoogle(googleCredentials.parse(req.body)));
+  } catch (error) {
+    if (error instanceof z.ZodError) return res.status(400).json({ error: "Invalid Google sign-in request." });
+    next(error);
+  }
+});
+
+router.post("/me/google/challenge", requireAuth, limitAuth(30), (req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store").json(createGoogleChallenge(req.user));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/me/google", requireAuth, limitAuth(10), async (req, res, next) => {
+  try {
+    const body = googleCredentials.extend({ password: z.string().min(1).max(128) }).parse(req.body);
+    res.json(await linkGoogleAccount(req.user, body));
+  } catch (error) {
+    if (error instanceof z.ZodError) return res.status(400).json({ error: "Enter your password to link Google." });
+    next(error);
+  }
 });
 
 router.post("/register", limitAuth(8), async (req, res, next) => {

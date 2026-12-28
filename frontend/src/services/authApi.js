@@ -76,3 +76,20 @@ export async function resetPassword({ token, password }) {
 export function verifyEmail(token, password) {
   return apiFetch("/auth/verify-email", { method: "POST", body: { token, password }, auth: false });
 }
+
+export function requestGoogleChallenge(linkAccount) {
+  const path = linkAccount ? "/auth/me/google/challenge" : "/auth/google/challenge";
+  return apiFetch(path, { method: "POST", auth: linkAccount });
+}
+
+export async function loginWithGoogle({ credential, nonce, watchRegion }) {
+  const result = await apiFetch("/auth/google", {
+    method: "POST", body: { credential, nonce, watchRegion }, auth: false,
+  });
+  setAuthToken(result.token);
+  return result;
+}
+
+export function linkGoogleAccount({ credential, nonce, password }) {
+  return apiFetch("/auth/me/google", { method: "POST", body: { credential, nonce, password } });
+}

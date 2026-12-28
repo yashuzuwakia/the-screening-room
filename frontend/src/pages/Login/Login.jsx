@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Popcorn } from "lucide-react";
 import { useProfile } from "../../hooks/useProfile";
 import { isApiMode } from "../../services/apiClient.js";
+import GoogleSignInButton from "../../components/common/GoogleSignInButton";
 import RegionPicker from "../../components/common/RegionPicker";
 import { DEFAULT_WATCH_REGION } from "../../constants/regions.js";
 import "./Login.css";
@@ -73,6 +74,13 @@ export default function Login() {
             ? "Create an account to sync your watchlist and ratings."
             : "Tell us what to call you and we'll keep your watchlist and searches on this device."}
         </p>
+
+        {apiActive && (
+          <GoogleSignInButton onCredential={async (payload) => {
+            await signInWithApi({ ...payload, watchRegion }, "google");
+            navigate("/profile");
+          }} />
+        )}
 
         {apiActive && (
           <div className="login__tabs">

@@ -22,6 +22,7 @@ export const config = {
   giphyApiKey: process.env.GIPHY_API_KEY || "",
   movieStaleDays: Number(process.env.MOVIE_STALE_DAYS) || 14,
   passwordResetTtlMinutes: Number(process.env.PASSWORD_RESET_TTL_MINUTES) || 60,
+  googleClientId: process.env.GOOGLE_CLIENT_ID?.trim(),
   authEmailApiKey: process.env.BREVO_API_KEY,
   authEmailFrom: process.env.AUTH_EMAIL_FROM,
 };

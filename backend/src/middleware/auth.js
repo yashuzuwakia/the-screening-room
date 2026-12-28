@@ -10,7 +10,7 @@ export async function requireAuth(req, res, next) {
 
   try {
     const payload = jwt.verify(header.slice(7), config.jwtSecret);
-    const user = await prisma.user.findUnique({ where: { id: payload.sub } });
+    const user = await prisma.user.findUnique({ where: { id: payload.sub }, include: { googleIdentity: true } });
     if (!user?.emailVerifiedAt || user.sessionVersion !== payload.version) {
       return res.status(401).json({ error: "Sign in again with a verified email." });
     }

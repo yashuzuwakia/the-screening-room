@@ -13,6 +13,8 @@ import {
   Trash2,
   User,
 } from "lucide-react";
+import GoogleSignInButton from "../../components/common/GoogleSignInButton";
+import { linkGoogleAccount } from "../../services/authApi.js";
 import EmptyState from "../../components/common/EmptyState";
 import ProfileEditPanel from "../../components/profile/ProfileEditPanel";
 import HiddenFromFindSection from "../../components/profile/HiddenFromFindSection";
@@ -65,6 +67,10 @@ export default function Profile() {
   const {
     name,
     email,
+    googleLinked,
+    hasPassword,
+    mergeUser,
+    isHydrating,
     avatarUrl,
     userId,
     createdAt,
@@ -82,6 +88,7 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const avatarSrc = resolveApiMediaUrl(avatarUrl);
 
+  if (isHydrating) return null;
   if (!isSignedIn) return <Navigate to="/login" replace />;
 
   const stats = [
@@ -155,6 +162,12 @@ export default function Profile() {
             </div>
           )}
         </dl>
+        {useApi && (googleLinked ? <p role="status">Google account linked.</p> : hasPassword && (
+          <GoogleSignInButton linkAccount onCredential={async (payload) => {
+            const result = await linkGoogleAccount(payload);
+            mergeUser(result.user);
+          }} />
+        ))}
         <p className="profile__account-note text-muted">
           Watch country affects Discover and where to watch links. Edit it in <strong>Edit profile</strong>.
         </p>

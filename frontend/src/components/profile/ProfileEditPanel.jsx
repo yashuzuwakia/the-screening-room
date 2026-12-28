@@ -17,7 +17,7 @@ const REGION_OPTIONS = REGIONS.map((r) => ({
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 export default function ProfileEditPanel({ onClose }) {
-  const { name, avatarUrl, watchRegion, useApi, saveProfile, mergeUser } = useProfile();
+  const { name, avatarUrl, watchRegion, useApi, hasPassword, saveProfile, mergeUser } = useProfile();
   const formId = useId();
   const fileRef = useRef(null);
 
@@ -218,7 +218,7 @@ export default function ProfileEditPanel({ onClose }) {
 
         {useApi && (
           <div className="profile-edit__password-toggle">
-            <label className="profile-edit__checkbox">
+            {hasPassword && <label className="profile-edit__checkbox">
               <input
                 type="checkbox"
                 checked={changePassword}
@@ -235,11 +235,11 @@ export default function ProfileEditPanel({ onClose }) {
               <span>
                 <KeyRound size={16} aria-hidden /> Change password
               </span>
-            </label>
+            </label>}
           </div>
         )}
 
-        {useApi && changePassword && (
+        {useApi && hasPassword && changePassword && (
           <fieldset className="profile-edit__password">
             <legend className="sr-only">Change password</legend>
             <p className="text-muted profile-edit__password-hint">

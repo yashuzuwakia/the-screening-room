@@ -4,6 +4,7 @@ import { useLocalStorage } from "../hooks/useLocalStorage";
 import {
   fetchMe,
   loginUser,
+  loginWithGoogle,
   logoutUser,
   registerUser,
   updateUserProfile,
@@ -19,6 +20,8 @@ const EMPTY_PROFILE = {
   email: "",
   avatarUrl: null,
   userId: null,
+  googleLinked: false,
+  hasPassword: false,
   role: "user",
   createdAt: null,
   recentSearches: [],
@@ -48,6 +51,8 @@ export default function ProfileProvider({ children }) {
             email: user.email,
             avatarUrl: user.avatarUrl ?? null,
             userId: user.id,
+            googleLinked: Boolean(user.googleLinked),
+            hasPassword: user.hasPassword ?? true,
             role: user.role ?? "user",
             createdAt: user.createdAt ?? current.createdAt,
             watchRegion: keepLocal ? current.watchRegion.toUpperCase() : serverRegion ?? current.watchRegion,
@@ -73,7 +78,7 @@ export default function ProfileProvider({ children }) {
 
   const signInWithApi = async (credentials, mode) => {
     if (mode === "register") return registerUser(credentials);
-    const result = await loginUser(credentials);
+    const result = mode === "google" ? await loginWithGoogle(credentials) : await loginUser(credentials);
     if (!result.user) return result;
     const { user } = result;
     setProfile((current) => ({
@@ -82,6 +87,8 @@ export default function ProfileProvider({ children }) {
       email: user.email,
       avatarUrl: user.avatarUrl ?? null,
       userId: user.id,
+      googleLinked: Boolean(user.googleLinked),
+      hasPassword: user.hasPassword ?? true,
       role: user.role ?? "user",
       createdAt: user.createdAt ?? null,
       watchRegion: isValidRegion(user.watchRegion) ? user.watchRegion.toUpperCase() : current.watchRegion,
@@ -142,6 +149,8 @@ export default function ProfileProvider({ children }) {
       ...current,
       name: user.displayName ?? current.name,
       email: user.email ?? current.email,
+      googleLinked: user.googleLinked ?? current.googleLinked,
+      hasPassword: user.hasPassword ?? current.hasPassword,
       avatarUrl: user.avatarUrl ?? null,
       role: user.role ?? current.role,
       createdAt: user.createdAt ?? current.createdAt,
@@ -177,6 +186,8 @@ export default function ProfileProvider({ children }) {
     email: profile.email,
     avatarUrl: profile.avatarUrl,
     userId: profile.userId,
+    googleLinked: Boolean(profile.googleLinked),
+    hasPassword: profile.hasPassword ?? true,
     createdAt: profile.createdAt,
     isSignedIn,
     isAdmin,

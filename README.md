@@ -96,6 +96,7 @@ cd backend; npm run db:push
 | `TMDB_API_KEY` | Strongly recommended | Discover, details, recommendations |
 | `CLIENT_ORIGIN` | Yes | CORS — default `http://localhost:5173` |
 | `BREVO_API_KEY` and `AUTH_EMAIL_FROM` | For account email | Server-only Brevo key and verified sender email address |
+| `GOOGLE_CLIENT_ID` | For Google sign-in | Google OAuth Web client ID. Add the frontend URL under Authorized JavaScript origins. |
 
 See [backend/README.md](./backend/README.md) for API routes.
 

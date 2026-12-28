@@ -26,6 +26,8 @@ export function toPublicUser(user) {
     avatarUrl: user.avatarUrl ?? null,
     watchRegion: user.watchRegion,
     role: user.role,
+    googleLinked: Boolean(user.googleIdentity),
+    hasPassword: Boolean(user.passwordHash),
     createdAt: user.createdAt,
   };
 }
@@ -46,7 +48,7 @@ export function assertAvatarUrl(avatarUrl) {
 
 export async function register({ email, password, displayName, watchRegion }) {
   const normalized = email.trim().toLowerCase();
-  const exists = await prisma.user.findUnique({ where: { email: normalized } });
+  const exists = await prisma.user.findUnique({ where: { email: normalized }, include: { googleIdentity: true } });
   if (exists) {
     const err = new Error("Email already registered");
     err.status = 409;
@@ -70,14 +72,14 @@ export async function register({ email, password, displayName, watchRegion }) {
 
 export async function login({ email, password }) {
   const normalized = email.trim().toLowerCase();
-  const user = await prisma.user.findUnique({ where: { email: normalized } });
+  const user = await prisma.user.findUnique({ where: { email: normalized }, include: { googleIdentity: true } });
   if (!user) {
     const err = new Error("Invalid email or password");
     err.status = 401;
     throw err;
   }
 
-  const ok = await bcrypt.compare(password, user.passwordHash);
+  const ok = user.passwordHash && await bcrypt.compare(password, user.passwordHash);
   if (!ok) {
     const err = new Error("Invalid email or password");
     err.status = 401;
@@ -92,7 +94,7 @@ export async function login({ email, password }) {
 }
 
 export async function getUserById(id) {
-  const user = await prisma.user.findUnique({ where: { id } });
+  const user = await prisma.user.findUnique({ where: { id }, include: { googleIdentity: true } });
   return user ? toPublicUser(user) : null;
 }
 
@@ -101,12 +103,13 @@ export async function updateWatchRegion(userId, watchRegion) {
   const user = await prisma.user.update({
     where: { id: userId },
     data: { watchRegion: region },
+    include: { googleIdentity: true },
   });
   return toPublicUser(user);
 }
 
 export async function updateProfile(userId, { displayName, avatarUrl, watchRegion, currentPassword, newPassword }) {
-  const user = await prisma.user.findUnique({ where: { id: userId } });
+  const user = await prisma.user.findUnique({ where: { id: userId }, include: { googleIdentity: true } });
   if (!user) {
     const err = new Error("User not found");
     err.status = 404;
@@ -139,7 +142,7 @@ export async function updateProfile(userId, { displayName, avatarUrl, watchRegio
       err.status = 400;
       throw err;
     }
-    const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+    const ok = user.passwordHash && await bcrypt.compare(currentPassword, user.passwordHash);
     if (!ok) {
       const err = new Error("Current password is incorrect");
       err.status = 401;
@@ -153,7 +156,7 @@ export async function updateProfile(userId, { displayName, avatarUrl, watchRegio
     return toPublicUser(user);
   }
 
-  const updated = await prisma.user.update({ where: { id: userId }, data });
+  const updated = await prisma.user.update({ where: { id: userId }, data, include: { googleIdentity: true } });
   return toPublicUser(updated);
 }
 
@@ -219,7 +222,7 @@ export async function verifyEmail(rawToken, password) {
   const user = await prisma.user.findFirst({
     where: { verificationTokenHash: tokenHash, verificationExpiresAt: { gt: new Date() }, emailVerifiedAt: null },
   });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) throw invalidLink();
+  if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) throw invalidLink();
   const updated = await prisma.user.updateMany({
     where: {
       emailVerifiedAt: null,
@@ -236,7 +239,7 @@ export async function verifyEmail(rawToken, password) {
 
 export async function requestPasswordReset(email) {
   const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
-  if (!user) return;
+  if (!user?.passwordHash) return;
 
   await prisma.passwordResetToken.deleteMany({ where: { userId: user.id, expiresAt: { lte: new Date() } } });
   const raw = crypto.randomBytes(32).toString("hex");

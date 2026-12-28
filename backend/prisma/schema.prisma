@@ -10,11 +10,12 @@ datasource db {
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
-  passwordHash String   @map("password_hash")
+  passwordHash String?  @map("password_hash")
   displayName  String   @map("display_name")
   avatarUrl    String?  @map("avatar_url")
   watchRegion  String   @default("US") @map("watch_region")
   role         String   @default("user")
+  googleIdentity GoogleIdentity?
   emailVerifiedAt DateTime? @map("email_verified_at")
   verificationTokenHash String? @map("verification_token_hash")
   verificationExpiresAt DateTime? @map("verification_expires_at")
@@ -35,6 +36,14 @@ model User {
 
   @@index([verificationTokenHash])
   @@map("users")
+}
+
+model GoogleIdentity {
+  subject String @id
+  userId String @unique @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("google_identities")
 }
 
 /// Titles the user passed on or marked as already watched (synced across devices).
