@@ -348,3 +348,9 @@
     margin-top: 40px;
   }
 }
+
+.match__overview { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.6; }
+.match__title a { color: inherit; }
+.match__next { margin-top: 1rem; background: transparent; border: 0; padding: 0.4rem 0; color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; font: inherit; }
+.match__options { margin-top: 0.75rem; color: var(--color-text-muted); font-size: 0.85rem; }
+.match__options summary { cursor: pointer; }

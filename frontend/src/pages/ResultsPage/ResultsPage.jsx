@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Check, Clock, Info, Moon, Play, RotateCcw, SearchX, Sparkles, Star, Wand2 } from "lucide-react";
+import { Clock, Info, RotateCcw, SearchX, Sparkles, Star } from "lucide-react";
 import Poster from "../../components/movie/Poster";
 import VerdictBadge from "../../components/movie/VerdictBadge";
 import MovieGrid from "../../components/movie/MovieGrid";
 import WatchlistButton from "../../components/movie/WatchlistButton";
-import WatchMovieButton from "../../components/movie/WatchMovieButton";
 import ScoreBar from "../../components/common/ScoreBar";
 import EmptyState from "../../components/common/EmptyState";
 import PageLoader from "../../components/common/PageLoader";
@@ -15,7 +14,7 @@ import { useProfile } from "../../hooks/useProfile";
 import { useMovieDetails } from "../../hooks/useMovies";
 import { fetchSeenTmdbIds } from "../../services/seenApi";
 import { explainMatch } from "../../services/recommendationEngine";
-import { preferencesFromSearch, preferencesToSearch } from "../../utils/preferences";
+import { preferencesFromSearch } from "../../utils/preferences";
 import { loadResultsSession, saveResultsSession, sessionMatchesSearch } from "../../utils/resultsSession";
 import {
   loadPassedIds,
@@ -24,36 +23,17 @@ import {
   mergeSeenMovieIds,
   savePassedIds,
 } from "../../utils/resultsPasses";
-import { prefsTryAnotherMix } from "../../utils/preferenceTweaks";
 import { recentPickIdsForPrefs, recordPrefsPick } from "../../utils/recentFindPicks";
 import { formatRating, formatRuntime } from "../../utils/format";
 import { getMood } from "../../constants/moods";
 import MoodIcon from "../../components/common/MoodIcon";
 import { getGenreNames } from "../../constants/genres";
 import { getPlatform } from "../../constants/platforms";
-import { getRuntimeOption, RUNTIMES } from "../../constants/runtimes";
+import { getRuntimeOption } from "../../constants/runtimes";
 import { fadeUp } from "../../constants/motion";
 import "./ResultsPage.css";
 
 const SCORE_LABELS = { mood: "Mood match", genre: "Genre match", runtime: "Runtime match", platform: "Platform match" };
-
-function TryAnotherMixButton({ prefs }) {
-  const navigate = useNavigate();
-  const nextPrefs = prefsTryAnotherMix(prefs);
-  if (!nextPrefs) return null;
-
-  return (
-    <div className="results__tweaks">
-      <button
-        type="button"
-        className="btn btn--secondary"
-        onClick={() => navigate(`/results${preferencesToSearch(nextPrefs)}`, { replace: true })}
-      >
-        <Wand2 size={16} /> Try another mix
-      </button>
-    </div>
-  );
-}
 
 function PreferenceSummary({ prefs }) {
   const mood = getMood(prefs.mood);
@@ -79,9 +59,7 @@ function ResultsView({ search, prefs, resumeLast }) {
   const [passedIds, setPassedIds] = useState(() => loadPassedIds(search));
   const [seenIds, setSeenIds] = useState(() => loadSeenMovieIds());
   const [batchExcludeIds, setBatchExcludeIds] = useState([]);
-  const [feedback, setFeedback] = useState({});
   const { watchRegionMeta } = useProfile();
-  const activePrefs = useMemo(() => ({ ...prefs, ...feedback }), [prefs, feedback]);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,7 +96,7 @@ function ResultsView({ search, prefs, resumeLast }) {
   }, [seenIds, passedIds, batchExcludeIds, recentPrefsPickIds, savedResumePickId]);
 
   const { data, isLoading, error, requestFreshBatch, canRequestFreshBatch } = useResultsRecommendations(
-    activePrefs,
+    prefs,
     excludeIds,
   );
 
@@ -128,16 +106,15 @@ function ResultsView({ search, prefs, resumeLast }) {
     savedResumePickId != null
       ? queue.find((m) => m.id === savedResumePickId) ?? queue[0]
       : queue[0];
-  const { data: details, isLoading: loadingDetails } = useMovieDetails(pick?.id);
+  const { data: details } = useMovieDetails(pick?.id);
 
-  const skipForThisSearch = (adjustment) => {
+  const skipForThisSearch = () => {
     if (!pick) return;
     recordPrefsPick(prefs, pick.id);
     const next = new Set(passedIds);
     next.add(pick.id);
     setPassedIds(next);
     savePassedIds(search, next);
-    if (adjustment) setFeedback((previous) => ({ ...previous, ...adjustment }));
   };
 
   const markSeenAndNext = () => {
@@ -206,7 +183,7 @@ function ResultsView({ search, prefs, resumeLast }) {
             <RotateCcw size={16} /> Start over
           </Link>
         </motion.div>
-        <PreferenceSummary prefs={activePrefs} />
+        <PreferenceSummary prefs={prefs} />
         <EmptyState
           icon={SearchX}
           title={passedAll ? "No more picks in this list" : "No matches found"}
@@ -219,7 +196,6 @@ function ResultsView({ search, prefs, resumeLast }) {
           {canRequestFreshBatch && passedIds.size > 0 && (
             <button type="button" className="btn btn--secondary" onClick={findMore}>Find more picks</button>
           )}
-          <TryAnotherMixButton prefs={activePrefs} />
           <Link to="/find" className="btn btn--primary">
             <RotateCcw size={16} /> Adjust preferences
           </Link>
@@ -236,15 +212,6 @@ function ResultsView({ search, prefs, resumeLast }) {
 
   const movie = { ...pick, ...(details?.id === pick.id ? details : {}) };
   const alternatives = queue.filter((candidate) => candidate.id !== pick.id);
-  const offlineAvailability = movie.availabilitySource === "offline";
-  const selectedProviderIds = new Set(activePrefs.platforms.flatMap((id) => getPlatform(id)?.providerIds ?? []));
-  const providers = offlineAvailability ? [] : movie.providers?.toSorted(
-    (a, b) => Number(selectedProviderIds.has(b.id)) - Number(selectedProviderIds.has(a.id)),
-  );
-  const runtime = movie.runtime;
-  const limit = getRuntimeOption(activePrefs.runtime).maxMinutes ?? Infinity;
-  const shorter = RUNTIMES.findLast((option) => option.maxMinutes && option.maxMinutes < Math.min(limit, runtime ?? Infinity));
-  const lightMood = getMood("relaxing");
   const pickPosition = results.length - queue.length + 1;
 
   return (
@@ -265,16 +232,16 @@ function ResultsView({ search, prefs, resumeLast }) {
         </p>
       </motion.div>
 
-      <PreferenceSummary prefs={activePrefs} />
+      <PreferenceSummary prefs={prefs} />
 
       <motion.article key={movie.id} className="match" {...fadeUp(0.08, 24)}>
         {movie.backdropUrl && (
           <div className="match__backdrop" style={{ backgroundImage: `url(${movie.backdropUrl})` }} aria-hidden="true" />
         )}
         <div className="match__inner">
-          <div className="match__poster">
+          <Link className="match__poster" to={`/movie/${movie.id}`} aria-label={`View details for ${movie.title}`}>
             <Poster src={movie.posterUrl} title={movie.title} eager />
-          </div>
+          </Link>
 
           <div className="match__details">
             <div className="match__label">
@@ -287,8 +254,8 @@ function ResultsView({ search, prefs, resumeLast }) {
               )}
             </div>
 
-            <h1 className="match__title">{movie.title}</h1>
-            {movie.tagline && <p className="match__tagline">{movie.tagline}</p>}
+            <h1 className="match__title"><Link to={`/movie/${movie.id}`}>{movie.title}</Link></h1>
+            {(movie.overview || movie.tagline) && <p className="match__overview">{movie.overview || movie.tagline}</p>}
 
             <div className="match__meta">
               {movie.rating && (
@@ -299,9 +266,9 @@ function ResultsView({ search, prefs, resumeLast }) {
               )}
               <VerdictBadge movie={movie} variant="inline" />
               {movie.year && <span>{movie.year}</span>}
-              {runtime && (
+              {movie.runtime && (
                 <span className="match__meta-item">
-                  <Clock size={16} /> {formatRuntime(runtime)}
+                  <Clock size={16} /> {formatRuntime(movie.runtime)}
                 </span>
               )}
             </div>
@@ -335,59 +302,16 @@ function ResultsView({ search, prefs, resumeLast }) {
               <p className="match__why-title">
                 <Sparkles size={16} /> Why we picked it
               </p>
-              <p>{explainMatch(pick, activePrefs, details?.id === pick.id && details.availabilitySource !== "offline" ? details : null)}</p>
+              <p>{explainMatch(pick, prefs, details?.id === pick.id && details.availabilitySource !== "offline" ? details : null)}</p>
             </div>
-
-            <div className="match__availability">
-              <p className="match__why-title">Where to watch in {watchRegionMeta.label}</p>
-              {pick.platformFilterRelaxed && <p className="text-muted">We expanded this search beyond your selected streaming services.</p>}
-              {!loadingDetails && !providers?.length && (
-                <p className="text-muted">{providers && !offlineAvailability ? "No subscription providers listed for this title in your region." : "Check JustWatch for current availability."}</p>
-              )}
-              <WatchMovieButton movie={movie} size="lg" mode="button" providers={providers} />
-            </div>
-
-            <motion.div className="match__pass" {...fadeUp(0.12)}>
-              <p className="match__pass-lead">Not the one?</p>
-              <div className="match__pass-actions">
-                <button type="button" className="btn btn--secondary" onClick={markSeenAndNext}>
-                  <Check size={16} /> I&apos;ve seen it
-                </button>
-                <button type="button" className="btn btn--secondary" onClick={() => skipForThisSearch()}>
-                  <Moon size={16} /> Not tonight
-                </button>
-                {shorter && (
-                  <button type="button" className="btn btn--secondary" onClick={() => skipForThisSearch({ runtime: shorter.id })}>
-                    <Clock size={16} /> Something shorter
-                  </button>
-                )}
-                {activePrefs.mood !== lightMood.id && (
-                  <button type="button" className="btn btn--secondary" onClick={() => skipForThisSearch({ mood: lightMood.id, genres: lightMood.genreIds })}>
-                    <Moon size={16} /> Something lighter
-                  </button>
-                )}
-              </div>
-              <p className="match__pass-hint text-muted">
-                Seen titles stay off Find (manage under Profile → Already seen). Not tonight is only for this search.
-              </p>
-              {queue.length > 1 && (
-                <p className="match__pass-queue text-muted">{queue.length - 1} more ranked picks after this.</p>
-              )}
-              <TryAnotherMixButton prefs={prefs} />
-            </motion.div>
 
             <div className="match__actions">
-              {movie.trailerUrl ? (
-                <a href={movie.trailerUrl} target="_blank" rel="noreferrer" className="btn btn--secondary btn--lg">
-                  <Play size={18} fill="currentColor" /> Trailer
-                </a>
-              ) : (
-                <Link to={`/movie/${movie.id}`} className="btn btn--secondary btn--lg">
-                  <Info size={18} /> Full details
-                </Link>
-              )}
+              <Link to={`/movie/${movie.id}`} className="btn btn--primary btn--lg"><Info size={18} /> View movie details</Link>
               <WatchlistButton movie={movie} />
             </div>
+            {alternatives.length > 0 && <button type="button" className="match__next" onClick={skipForThisSearch}>Show another pick</button>}
+            {alternatives.length === 0 && canRequestFreshBatch && <button type="button" className="match__next" onClick={findMore}>Show another pick</button>}
+            <details className="match__options"><summary>More options</summary><button type="button" className="btn btn--ghost btn--sm" onClick={markSeenAndNext}>Already seen this movie</button></details>
           </div>
         </div>
       </motion.article>
