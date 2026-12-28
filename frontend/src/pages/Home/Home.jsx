@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, WandSparkles } from "lucide-react";
+import { ArrowRight, Sparkles, WandSparkles } from "lucide-react";
 import MovieGrid from "../../components/movie/MovieGrid";
 import { useRegionalPopularMovies, useTrendingMovies } from "../../hooks/useMovies";
 import { useProfile } from "../../hooks/useProfile";
@@ -45,15 +45,14 @@ export default function Home() {
             What should we <span className="hero__highlight">watch tonight?</span>
           </motion.h1>
           <motion.p className="hero__subtitle" {...fadeUp(0.35)}>
-            Answer four quick questions. We weigh your mood, genres, streaming services and time to find the one
-            movie worth pressing play on.
+            Describe a scene you remember, or answer four quick questions to find a movie for tonight.
           </motion.p>
           <motion.div className="hero__actions" {...fadeUp(0.5)}>
-            <Link to="/find" className="btn btn--primary btn--lg">
-              Find my movie <ArrowRight size={18} />
+            <Link to="/search?mode=describe" className="btn btn--primary btn--lg">
+              <Sparkles size={18} /> Describe a movie
             </Link>
-            <Link to="/discover" className="btn btn--secondary btn--lg">
-              Browse popular picks
+            <Link to="/find" className="btn btn--secondary btn--lg">
+              <WandSparkles size={18} /> Find my movie
             </Link>
           </motion.div>
 

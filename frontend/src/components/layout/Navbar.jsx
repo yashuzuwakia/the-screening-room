@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Popcorn, Search, WandSparkles } from "lucide-react";
+import { Popcorn, Search, Sparkles, WandSparkles } from "lucide-react";
 import { MAIN_NAV } from "../../constants/navigation";
 import { useWatchlist } from "../../hooks/useWatchlist";
 import { useProfile } from "../../hooks/useProfile";
@@ -48,6 +48,9 @@ export default function Navbar() {
 
         <div className="navbar__search navbar__search--desktop">
           <MovieSearchBar id="navbar-search" placeholder="Search movies…" showSuggestions />
+          <Link className="navbar__describe" to="/search?mode=describe" aria-label="Describe a movie" title="Describe a movie with AI">
+            <Sparkles size={18} />
+          </Link>
         </div>
 
         <Link to="/search" className="navbar__search-btn" aria-label="Search movies">
@@ -55,7 +58,10 @@ export default function Navbar() {
         </Link>
 
         <div className="navbar__actions">
-          <Link to="/find" className="btn btn--primary btn--sm navbar__cta">
+          <Link className="navbar__describe navbar__describe--mobile" to="/search?mode=describe" aria-label="Describe a movie">
+            <Sparkles size={20} />
+          </Link>
+          <Link to="/find" aria-label="Find my movie" className="btn btn--primary btn--sm navbar__cta">
             <WandSparkles size={16} aria-hidden />
             <span className="navbar__cta-text">Find my movie</span>
           </Link>

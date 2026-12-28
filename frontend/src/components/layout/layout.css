@@ -145,11 +145,30 @@
 }
 
 .navbar__search {
+  position: relative;
   flex: 1;
   max-width: min(340px, 28vw);
   min-width: 140px;
 }
 
+.navbar__search .movie-search__input { padding-right: 43px; }
+.navbar__describe {
+  position: absolute;
+  inset: 0 3px 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  border-radius: 50%;
+  color: var(--color-accent);
+}
+.navbar__describe:hover { background: #f5c51820; }
+.navbar__describe--mobile { display: none; position: static; height: 42px; }
+@media (max-width: 860px) {
+  .navbar__describe--mobile { display: grid; }
+}
+@media (max-width: 410px) {
+  .navbar__brand .navbar__wordmark { display: none; }
+}
 .navbar__search-btn {
   display: none;
   flex-shrink: 0;

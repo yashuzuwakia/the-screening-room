@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, Sparkles } from "lucide-react";
 import { MOODS, getMood } from "../../constants/moods";
 import { GENRES, WIZARD_GENRE_IDS } from "../../constants/genres";
 import { PLATFORMS } from "../../constants/platforms";
@@ -205,6 +205,9 @@ export default function RecommendationFlow() {
             aria-labelledby={`step-${step.id}`}
           >
             <header className="flow__header">
+              <Link className="btn btn--ghost btn--sm" to="/search?mode=describe">
+                <Sparkles size={16} /> Prefer to describe a movie? <ArrowRight size={15} />
+              </Link>
               <p className="eyebrow">
                 Question {stepIndex + 1} of {STEPS.length}
               </p>
