@@ -71,7 +71,7 @@ export default function Login() {
         {notice && <p role="status">{notice}</p>}
         <p className="login__subtitle">
           {apiActive
-            ? "Create an account to sync your watchlist and ratings."
+            ? "Choose how to sign in to your Screening Room account."
             : "Tell us what to call you and we'll keep your watchlist and searches on this device."}
         </p>
 
@@ -89,14 +89,14 @@ export default function Login() {
               className={`login__tab${mode === "login" ? " is-active" : ""}`}
               onClick={() => setMode("login")}
             >
-              Sign in
+              Sign in with email
             </button>
             <button
               type="button"
               className={`login__tab${mode === "register" ? " is-active" : ""}`}
               onClick={() => setMode("register")}
             >
-              Register
+              Register with email
             </button>
           </div>
         )}

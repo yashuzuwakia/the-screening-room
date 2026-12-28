@@ -93,13 +93,10 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
   return (
     <div className={ready || error ? "google-sign-in" : undefined}>
       {linkAccount && ready && (
-        <>
-        <strong>Link a Google account</strong>
         <label className="login__field">
           <span>Current Screening Room password</span>
           <input ref={password} type="password" autoComplete="current-password" maxLength={128} />
         </label>
-        </>
       )}
       <div ref={container} className={busy || error ? "google-sign-in__disabled" : undefined}
         aria-busy={busy} inert={busy || Boolean(error)} />
@@ -114,7 +111,7 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
           }}>Try Google again</button>
         </>
       )}
-      {!linkAccount && ready && <p className="text-muted">Or continue with email</p>}
+      {!linkAccount && ready && <p className="text-muted">or use email and password</p>}
     </div>
   );
 }

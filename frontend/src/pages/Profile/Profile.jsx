@@ -86,6 +86,7 @@ export default function Profile() {
   } = useProfile();
   const { items } = useWatchlist();
   const [editing, setEditing] = useState(false);
+  const [linkingGoogle, setLinkingGoogle] = useState(false);
   const avatarSrc = resolveApiMediaUrl(avatarUrl);
 
   if (isHydrating) return null;
@@ -162,12 +163,25 @@ export default function Profile() {
             </div>
           )}
         </dl>
-        {useApi && (googleLinked ? <p role="status">Google account linked.</p> : hasPassword && (
-          <GoogleSignInButton linkAccount onCredential={async (payload) => {
-            const result = await linkGoogleAccount(payload);
-            mergeUser(result.user);
-          }} />
-        ))}
+        {useApi && googleLinked && <p role="status">Google is linked to this account.</p>}
+        {useApi && hasPassword && !googleLinked && (
+          <div>
+            <button type="button" className="btn btn--secondary"
+              aria-expanded={linkingGoogle} onClick={() => setLinkingGoogle((open) => !open)}>
+              {linkingGoogle ? "Cancel Google linking" : "Link a Google account"}
+            </button>
+            {linkingGoogle && (
+              <>
+                <p className="text-muted">Use Google to sign in to this same account. Your email, watchlist, and posts stay with it.</p>
+                <GoogleSignInButton linkAccount onCredential={async (payload) => {
+                  const result = await linkGoogleAccount(payload);
+                  mergeUser(result.user);
+                  setLinkingGoogle(false);
+                }} />
+              </>
+            )}
+          </div>
+        )}
         <p className="profile__account-note text-muted">
           Watch country affects Discover and where to watch links. Edit it in <strong>Edit profile</strong>.
         </p>
