@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Popcorn } from "lucide-react";
 import { useProfile } from "../../hooks/useProfile";
@@ -9,19 +9,31 @@ import RegionPicker from "../../components/common/RegionPicker";
 import { DEFAULT_WATCH_REGION } from "../../constants/regions.js";
 import "./Login.css";
 
+const actionPrompts = new Map([
+  ["verdict", "Sign in or create an account to leave your verdict."],
+  ["watchlist", "Sign in or create an account to save this movie."],
+]);
+
 export default function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const candidate = state?.returnTo;
+  const origin = window.location.origin;
+  const returnUrl = typeof candidate === "string" && candidate.startsWith("/") && URL.canParse(candidate, origin)
+    ? new URL(candidate, origin) : null;
+  const returnTo = returnUrl?.origin === origin
+    ? `${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}` : "/profile";
   const { isSignedIn, signIn, signInWithApi, useApi } = useProfile();
   const [mode, setMode] = useState("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(() => typeof state?.notice === "string" ? state.notice : "");
   const [loading, setLoading] = useState(false);
   const [watchRegion, setWatchRegion] = useState(DEFAULT_WATCH_REGION);
 
-  if (isSignedIn) return <Navigate to="/profile" replace />;
+  if (isSignedIn) return <Navigate to={returnTo} replace />;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -45,7 +57,7 @@ export default function Login() {
         if (!displayName.trim()) return;
         signIn(displayName, watchRegion);
       }
-      navigate("/profile");
+      navigate(returnTo, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -54,6 +66,9 @@ export default function Login() {
   };
 
   const apiActive = useApi || isApiMode();
+  const subtitle = apiActive
+    ? actionPrompts.get(state?.reason) ?? "Choose how to sign in to your Screening Room account."
+    : "Tell us what to call you and we'll keep your watchlist and searches on this device.";
 
   return (
     <div className="container page login">
@@ -69,16 +84,12 @@ export default function Login() {
         </span>
         <h1 className="login__title">Welcome to The Screening Room</h1>
         {notice && <p role="status">{notice}</p>}
-        <p className="login__subtitle">
-          {apiActive
-            ? "Choose how to sign in to your Screening Room account."
-            : "Tell us what to call you and we'll keep your watchlist and searches on this device."}
-        </p>
+        <p className="login__subtitle">{subtitle}</p>
 
         {apiActive && (
           <GoogleSignInButton onCredential={async (payload) => {
             await signInWithApi({ ...payload, watchRegion }, "google");
-            navigate("/profile");
+            navigate(returnTo, { replace: true });
           }} />
         )}
 

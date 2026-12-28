@@ -81,7 +81,6 @@ export async function getMovieDetails(tmdbId, watchRegion) {
     .slice(0, 12)
     .map(fromTmdbListItem);
 
-  await ensureMoviesSynced(similar.map((m) => m.id));
   const enrichedSimilar = await enrichMoviesFromDb(similar);
 
   const base = fromDbMovie(dbRow);

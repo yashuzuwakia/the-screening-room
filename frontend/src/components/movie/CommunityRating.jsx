@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useProfile } from "../../hooks/useProfile";
 import { deleteMovieRating, submitMovieVerdict } from "../../services/movieService";
 import { isApiMode } from "../../services/apiClient.js";
-import { Link } from "react-router-dom";
+import { useMovieActionLogin } from "../../hooks/useMovieActionLogin";
 import {
   VERDICTS,
   communityVerdictLabel,
@@ -18,7 +18,9 @@ export default function CommunityRating({
   initialUserRating,
   onCommunityChange,
 }) {
-  const { isSignedIn } = useProfile();
+  const { isSignedIn, isHydrating } = useProfile();
+  const requestLogin = useMovieActionLogin();
+  const pending = useRef(false);
   const initialVerdict = verdictFromRating(initialUserRating)?.id ?? null;
   const [userVerdictId, setUserVerdictId] = useState(initialVerdict);
   const [busy, setBusy] = useState(false);
@@ -34,36 +36,24 @@ export default function CommunityRating({
   const crowdVerdict = verdictFromRating({ score: communityRating });
 
   const handlePick = async (verdictId) => {
-    if (!isSignedIn || busy) return;
+    if (!isSignedIn) return requestLogin("verdict");
+    if (pending.current || verdictId === userVerdictId) return;
+    pending.current = true;
+    const previous = userVerdictId;
+    setUserVerdictId(verdictId);
     setBusy(true);
     setMessage("");
     try {
-      const result = await submitMovieVerdict(movieId, verdictId);
-      const picked = verdictFromRating(result.userRating)?.id ?? verdictId;
-      setUserVerdictId(picked);
-      if (result.movie) {
-        applyCrowd(result.movie.communityRating, result.movie.communityCount);
-      }
-      setMessage("Saved — thanks for weighing in.");
-    } catch (err) {
-      setMessage(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleClear = async () => {
-    setBusy(true);
-    try {
-      const result = await deleteMovieRating(movieId);
-      setUserVerdictId(null);
+      const result = verdictId ? await submitMovieVerdict(movieId, verdictId) : await deleteMovieRating(movieId);
       if (result?.movie) {
         applyCrowd(result.movie.communityRating, result.movie.communityCount);
       }
-      setMessage("Verdict removed.");
+      setMessage(verdictId ? "Verdict saved." : "Verdict removed.");
     } catch (err) {
+      setUserVerdictId(previous);
       setMessage(err.message);
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   };
@@ -83,40 +73,35 @@ export default function CommunityRating({
         )}
       </p>
       <p className="community-rating__legend text-muted">
-        Skip the 1–10 slider. Was it <strong>Good</strong>, <strong>Bad</strong>, or <strong>Ugly</strong>?
+        How did it land with you?{!isSignedIn && " Sign in to save your verdict."}
       </p>
 
-      {isSignedIn ? (
-        <div className="verdict-picker" role="group" aria-label="Your verdict">
-          {VERDICTS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              className={`verdict-picker__btn verdict-picker__btn--${v.tone}${
-                userVerdictId === v.id ? " is-selected" : ""
-              }`}
-              onClick={() => handlePick(v.id)}
-              disabled={busy}
-              aria-pressed={userVerdictId === v.id}
-            >
-              <VerdictIcon verdict={v} size={22} className="verdict-picker__icon" />
-              <span className="verdict-picker__label">{v.label}</span>
-              <span className="verdict-picker__hint">{v.hint}</span>
-            </button>
-          ))}
-        </div>
-      ) : (
-        <p className="text-muted">
-          <Link to="/login">Sign in</Link> to leave your verdict.
-        </p>
-      )}
-
-      {isSignedIn && userVerdictId && (
-        <button type="button" className="btn btn--ghost btn--sm community-rating__clear" onClick={handleClear} disabled={busy}>
-          Clear my verdict
-        </button>
-      )}
-      {message && <p className="community-rating__message">{message}</p>}
+      <div className="verdict-picker" role="group" aria-label="Your verdict" aria-busy={busy}>
+        {VERDICTS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            className={`verdict-picker__btn verdict-picker__btn--${v.tone}${
+              userVerdictId === v.id ? " is-selected" : ""
+            }`}
+            onClick={() => handlePick(v.id)}
+            disabled={busy || isHydrating}
+            aria-pressed={userVerdictId === v.id}
+          >
+            <VerdictIcon verdict={v} size={22} className="verdict-picker__icon" />
+            <span className="verdict-picker__label">{v.label}</span>
+            <span className="verdict-picker__hint">{v.hint}</span>
+          </button>
+        ))}
+      </div>
+      <div className="community-rating__feedback">
+        {isSignedIn && userVerdictId && (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => handlePick(null)} disabled={busy}>
+            Clear my verdict
+          </button>
+        )}
+        <p className="community-rating__message" role="status">{busy ? "Saving verdict…" : message}</p>
+      </div>
     </div>
   );
 }

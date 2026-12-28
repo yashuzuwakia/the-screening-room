@@ -56,8 +56,11 @@ export default function WatchlistProvider({ children }) {
   const add = async (movie) => {
     if (apiMode) {
       if (!token) return;
-      await apiFetch("/watchlist", { method: "POST", body: { tmdbId: movie.id } });
-      await reload();
+      const result = await apiFetch("/watchlist", { method: "POST", body: { tmdbId: movie.id } });
+      const entry = toEntry(result.movie);
+      setRemote((current) => current?.token === token
+        ? { token, items: [entry, ...current.items.filter((item) => item.id !== entry.id)] }
+        : current);
       return;
     }
     setItems((current) => (current.some((i) => i.id === movie.id) ? current : [toEntry(movie), ...current]));
@@ -67,7 +70,9 @@ export default function WatchlistProvider({ children }) {
     if (apiMode) {
       if (!token) return;
       await apiFetch(`/watchlist/${id}`, { method: "DELETE" });
-      await reload();
+      setRemote((current) => current?.token === token
+        ? { token, items: current.items.filter((item) => item.id !== id) }
+        : current);
       return;
     }
     setItems((current) => current.filter((item) => item.id !== id));

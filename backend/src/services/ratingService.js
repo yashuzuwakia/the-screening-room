@@ -9,7 +9,7 @@ export async function refreshCommunityStats(movieId, db = prisma) {
     _count: { _all: true },
   });
 
-  await db.movie.update({
+  return db.movie.update({
     where: { id: movieId },
     data: {
       communityAvg: agg._avg.score,
@@ -25,21 +25,19 @@ export async function setRating(userId, tmdbId, score, review = null) {
     throw err;
   }
 
-  await ensureMoviesSynced([tmdbId]);
-  const movie = await prisma.movie.findUniqueOrThrow({ where: { tmdbId } });
+  let movie = await prisma.movie.findUnique({ where: { tmdbId } });
+  if (!movie) {
+    await ensureMoviesSynced([tmdbId]);
+    movie = await prisma.movie.findUniqueOrThrow({ where: { tmdbId } });
+  }
 
-  await prisma.rating.upsert({
+  const userRating = await prisma.rating.upsert({
     where: { userId_movieId: { userId, movieId: movie.id } },
     create: { userId, movieId: movie.id, score, review },
     update: { score, review },
   });
 
-  await refreshCommunityStats(movie.id);
-
-  const updated = await prisma.movie.findUnique({ where: { id: movie.id } });
-  const userRating = await prisma.rating.findUnique({
-    where: { userId_movieId: { userId, movieId: movie.id } },
-  });
+  const updated = await refreshCommunityStats(movie.id);
 
   return {
     movie: fromDbMovie(updated),
@@ -52,9 +50,7 @@ export async function deleteRating(userId, tmdbId) {
   if (!movie) return null;
 
   await prisma.rating.deleteMany({ where: { userId, movieId: movie.id } });
-  await refreshCommunityStats(movie.id);
-
-  const updated = await prisma.movie.findUnique({ where: { id: movie.id } });
+  const updated = await refreshCommunityStats(movie.id);
   return updated ? fromDbMovie(updated) : null;
 }
 

@@ -109,6 +109,7 @@ export default function MovieDetails() {
               <MovieDiscoverAdmin movie={movie} />
 
               <CommunityRating
+                key={movie.id}
                 movieId={movie.id}
                 communityRating={movieWithCrowd.communityRating}
                 communityCount={movieWithCrowd.communityCount}
@@ -128,7 +129,7 @@ export default function MovieDetails() {
                     <Play size={18} fill="currentColor" /> Watch trailer
                   </a>
                 )}
-                <WatchlistButton movie={movie} />
+                <WatchlistButton key={movie.id} movie={movie} />
               </div>
 
               {(movie.providers ?? []).length > 0 && (

@@ -87,12 +87,16 @@
   border-color: #8b8d98;
 }
 
-.community-rating__clear {
-  margin-top: 0.75rem;
+.community-rating__feedback {
+  min-height: 2.3rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.65rem;
 }
 
 .community-rating__message {
-  margin-top: 0.5rem;
+  margin: 0;
   font-size: 0.85rem;
   color: var(--color-text-muted);
 }

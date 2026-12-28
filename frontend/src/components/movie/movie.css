@@ -224,23 +224,6 @@
   top: 10px;
   right: 10px;
   z-index: 3;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: var(--transition-interactive);
-}
-
-.movie-card:hover .movie-card__save,
-.movie-card__save:focus-visible,
-.movie-card__save.is-saved {
-  opacity: 1;
-  transform: none;
-}
-
-@media (hover: none) {
-  .movie-card__save {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* Icon watchlist button */
@@ -250,9 +233,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.78);
   color: var(--color-text);
   border: 1px solid rgba(255, 255, 255, 0.15);
   transition: var(--transition-interactive);

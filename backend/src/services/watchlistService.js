@@ -12,8 +12,11 @@ export async function listWatchlist(userId) {
 }
 
 export async function addToWatchlist(userId, tmdbId) {
-  await ensureMoviesSynced([tmdbId]);
-  const movie = await prisma.movie.findUniqueOrThrow({ where: { tmdbId } });
+  let movie = await prisma.movie.findUnique({ where: { tmdbId } });
+  if (!movie) {
+    await ensureMoviesSynced([tmdbId]);
+    movie = await prisma.movie.findUniqueOrThrow({ where: { tmdbId } });
+  }
   await prisma.watchlistItem.upsert({
     where: { userId_movieId: { userId, movieId: movie.id } },
     create: { userId, movieId: movie.id },
