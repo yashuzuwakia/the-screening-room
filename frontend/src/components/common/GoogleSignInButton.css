@@ -12,6 +12,13 @@
 .google-sign-in__button {
   display: flex;
   justify-content: center;
+  color-scheme: light;
+  background: transparent;
+}
+
+.google-sign-in__button iframe {
+  background: transparent;
+  border-radius: 999px;
 }
 
 .google-sign-in__divider {

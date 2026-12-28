@@ -75,7 +75,7 @@ export default function GoogleSignInButton({ linkAccount = false, onCredential }
           type: "standard",
           size: "large",
           text: "continue_with",
-          theme: "outline",
+          theme: "filled_black",
           shape: "pill",
           logo_alignment: "left",
           width: Math.floor(Math.min(element.clientWidth || 300, 320)),
