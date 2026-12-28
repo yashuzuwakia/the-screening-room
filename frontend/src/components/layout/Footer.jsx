@@ -21,6 +21,7 @@ export default function Footer() {
           <Link to="/watchlist">Watchlist</Link>
           <Link to="/profile">Profile</Link>
           <Link to="/find">Find a movie</Link>
+          <Link to="/privacy">Privacy Policy</Link>
         </nav>
 
         <p className="footer__credit">

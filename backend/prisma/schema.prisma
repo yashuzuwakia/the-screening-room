@@ -33,9 +33,19 @@ model User {
   discoverExclusions     DiscoverExclusion[]
   passwordResetTokens    PasswordResetToken[]
   seenMovies             UserSeenMovie[]
+  uploadedImages         UploadedImage[]
 
   @@index([verificationTokenHash])
   @@map("users")
+}
+
+model UploadedImage {
+  url    String  @id
+  userId String? @map("user_id")
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("uploaded_images")
 }
 
 model GoogleIdentity {
@@ -230,7 +240,9 @@ model RecommendationSession {
   elapsedMs Int?     @map("elapsed_ms")
   createdAt DateTime @default(now()) @map("created_at")
 
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([createdAt])
+  @@index([userId])
   @@map("recommendation_sessions")
 }

@@ -2,14 +2,14 @@ import { prisma } from "../lib/prisma.js";
 import { ensureMoviesSynced } from "./movieSync.js";
 import { fromDbMovie } from "../utils/movieDto.js";
 
-async function refreshCommunityStats(movieId) {
-  const agg = await prisma.rating.aggregate({
+export async function refreshCommunityStats(movieId, db = prisma) {
+  const agg = await db.rating.aggregate({
     where: { movieId },
     _avg: { score: true },
     _count: { _all: true },
   });
 
-  await prisma.movie.update({
+  await db.movie.update({
     where: { id: movieId },
     data: {
       communityAvg: agg._avg.score,

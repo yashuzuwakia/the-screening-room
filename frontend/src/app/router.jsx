@@ -25,6 +25,7 @@ export const router = createBrowserRouter([
       { path: "/community/:postId", lazy: page(() => import("../pages/Community/CommunityThread")) },
       { path: "/profile", lazy: page(() => import("../pages/Profile/Profile")) },
       { path: "/login", lazy: page(() => import("../pages/Login/Login")) },
+      { path: "/privacy", lazy: page(() => import("../pages/Privacy/Privacy")) },
       { path: "/forgot-password", lazy: page(() => import("../pages/ForgotPassword/ForgotPassword")) },
       { path: "/verify-email", lazy: page(() => import("../pages/VerifyEmail/VerifyEmail")) },
       { path: "/reset-password", lazy: page(() => import("../pages/ResetPassword/ResetPassword")) },

@@ -25,7 +25,7 @@ const router = Router();
 router.post("/media/upload", requireAuth, async (req, res, next) => {
   try {
     const { data, mimeType, name } = uploadSchema.parse(req.body);
-    const url = await saveBase64Image({ uploadDir: UPLOAD_DIR, uploadSubdir: "community", data, mimeType, name });
+    const url = await saveBase64Image({ userId: req.user.id, uploadDir: UPLOAD_DIR, uploadSubdir: "community", data, mimeType, name });
     res.status(201).json({ url });
   } catch (error) {
     if (error instanceof z.ZodError) {

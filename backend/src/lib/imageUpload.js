@@ -2,6 +2,41 @@ import path from "node:path";
 import fs from "node:fs";
 import { randomUUID } from "node:crypto";
 import { config } from "../config.js";
+import { prisma } from "./prisma.js";
+
+const bucket = "screening-room-media";
+const localRoot = new URL("../../uploads/", import.meta.url);
+const imagePath = /^(avatars|community)\/[\da-f-]{36}\.(gif|jpg|png|webp)$/;
+
+function storageHeaders(contentType) {
+  const headers = { apikey: config.storageKey, "Content-Type": contentType };
+  if (!config.storageKey.startsWith("sb_secret_")) headers.Authorization = `Bearer ${config.storageKey}`;
+  return headers;
+}
+
+export function isManagedImage(url) {
+  if (typeof url !== "string") return false;
+  const localPrefix = "/api/uploads/";
+  const remotePrefix = `${config.storageUrl}/storage/v1/object/public/${bucket}/`;
+  return (url.startsWith(localPrefix) && imagePath.test(url.slice(localPrefix.length))) ||
+    (Boolean(config.storageUrl) && url.startsWith(remotePrefix) && imagePath.test(url.slice(remotePrefix.length)));
+}
+
+export async function removeManagedImage(url) {
+  if (!isManagedImage(url)) throw new Error("Unrecognized managed image URL");
+  if (url.startsWith("/api/uploads/")) {
+    await fs.promises.rm(new URL(url.slice("/api/uploads/".length), localRoot), { force: true });
+    return;
+  }
+  const prefix = `${config.storageUrl}/storage/v1/object/public/${bucket}/`;
+  const response = await fetch(`${config.storageUrl}/storage/v1/object/${bucket}`, {
+    method: "DELETE",
+    headers: storageHeaders("application/json"),
+    body: JSON.stringify({ prefixes: [url.slice(prefix.length)] }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error(`Image storage deletion failed (${response.status})`);
+}
 
 const MIME_TO_EXT = {
   "image/gif": ".gif",
@@ -33,7 +68,7 @@ export function ensureUploadDir(absoluteDir) {
  * @param {string} uploadSubdir e.g. "avatars" or "community"
  * @returns {Promise<string>} URL of the stored image
  */
-export async function saveBase64Image({ uploadDir, uploadSubdir, data, mimeType, name, maxBytes = 5 * 1024 * 1024 }) {
+export async function saveBase64Image({ userId, uploadDir, uploadSubdir, data, mimeType, name, maxBytes = 5 * 1024 * 1024 }) {
   const ext = extFromMime(mimeType, name);
   if (!ext) {
     const err = new Error("Only GIF, JPEG, PNG, or WebP images are allowed");
@@ -62,23 +97,27 @@ export async function saveBase64Image({ uploadDir, uploadSubdir, data, mimeType,
   }
 
   const filename = `${randomUUID()}${ext}`;
-  if (config.storageUrl && config.storageKey) {
-    const objectPath = `screening-room-media/${uploadSubdir}/${filename}`;
-    const endpoint = `${config.storageUrl}/storage/v1/object`;
-    const contentType = { ".jpg": "image/jpeg", ".gif": "image/gif", ".png": "image/png", ".webp": "image/webp" }[ext];
-    const headers = { apikey: config.storageKey, "Content-Type": contentType };
-    if (!config.storageKey.startsWith("sb_secret_")) headers.Authorization = `Bearer ${config.storageKey}`;
-    const response = await fetch(`${endpoint}/${objectPath}`, {
-      method: "POST", headers, body: buffer, signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) {
-      const error = new Error("Image storage rejected the upload.");
-      error.status = 502;
-      throw error;
+  const objectPath = `${bucket}/${uploadSubdir}/${filename}`;
+  const endpoint = `${config.storageUrl}/storage/v1/object`;
+  const remote = Boolean(config.storageUrl && config.storageKey);
+  const url = remote ? `${endpoint}/public/${objectPath}` : `/api/uploads/${uploadSubdir}/${filename}`;
+
+  return prisma.$transaction(async (tx) => {
+    await tx.uploadedImage.create({ data: { url, userId } });
+    if (remote) {
+      const contentType = { ".jpg": "image/jpeg", ".gif": "image/gif", ".png": "image/png", ".webp": "image/webp" }[ext];
+      const response = await fetch(`${endpoint}/${objectPath}`, {
+        method: "POST", headers: storageHeaders(contentType), body: buffer, signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        const error = new Error("Image storage rejected the upload.");
+        error.status = 502;
+        throw error;
+      }
+    } else {
+      ensureUploadDir(uploadDir);
+      await fs.promises.writeFile(path.join(uploadDir, filename), buffer);
     }
-    return `${endpoint}/public/${objectPath}`;
-  }
-  ensureUploadDir(uploadDir);
-  fs.writeFileSync(path.join(uploadDir, filename), buffer);
-  return `/api/uploads/${uploadSubdir}/${filename}`;
+    return url;
+  }, { timeout: 20000 });
 }

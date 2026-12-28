@@ -65,3 +65,8 @@ Admins get Discover curation (`/api/admin/*`) and may delete others’ community
 - Users delete their own ratings, watchlist items, posts via API.
 - `DELETE /community/posts/:id` sets `deleted_at` (soft delete).
 - Or use `npm run db:studio` / SQL for one-off fixes.
+## Account deletion requests
+
+Monitor the privacy inbox at `yashletsgoo@gmail.com`. Confirm account ownership through the email already registered to the account before processing a request. Use an administrator session and send `POST /api/admin/account-deletions` with JSON `{ "email": "the-confirmed-account@example.com", "ownershipConfirmed": true }`. The endpoint returns `204` for a completed database deletion or an already absent account. A different administrator must process an administrator’s own request.
+
+The API removes account records and queues image deletion at the same time. The worker processes that queue immediately after a deletion and retries on startup and once per hour while running. Review Render logs for `[privacy]` errors before confirming deletion to the user. For older uploads the account no longer references, verify ownership before deleting the identified object in Supabase Storage. Recommendation sessions reach the scheduled deletion cutoff at 90 days and are purged on the same schedule.

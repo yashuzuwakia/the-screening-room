@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { prisma } from "./lib/prisma.js";
+import { requestPrivacyCleanup } from "./services/privacyService.js";
 
 const app = createApp();
 
@@ -18,6 +19,8 @@ async function start() {
     console.log(`[api] http://localhost:${config.port}`);
     console.log(`[api] health → http://localhost:${config.port}/api/health`);
   });
+  void requestPrivacyCleanup();
+  setInterval(requestPrivacyCleanup, 60 * 60 * 1000).unref();
 }
 
 start();

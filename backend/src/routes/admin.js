@@ -19,6 +19,7 @@ import {
   updateDiscoverExclusion,
 } from "../services/discoverExclusionService.js";
 import { searchMovies } from "../services/movieSync.js";
+import { deleteAccount, requestPrivacyCleanup } from "../services/privacyService.js";
 
 const router = Router();
 
@@ -28,6 +29,23 @@ router.use((req, res, next) => {
 });
 
 router.use(requireAuth, requireAdmin);
+
+const deletionSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(120),
+  ownershipConfirmed: z.literal(true),
+});
+
+router.post("/account-deletions", async (req, res, next) => {
+  const request = deletionSchema.safeParse(req.body);
+  if (!request.success) return res.status(400).json({ error: "A valid email and ownership confirmation are required." });
+  try {
+    await deleteAccount(request.data.email, req.user.id);
+    void requestPrivacyCleanup();
+    res.sendStatus(204);
+  } catch (error) {
+    next(error);
+  }
+});
 
 const pinSchema = z.object({
   region: z.string().length(2),
