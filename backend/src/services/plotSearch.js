@@ -46,13 +46,42 @@ export async function rank(query, movies) {
 
 const cache = new Map();
 const attempts = new Map();
-export function searchTerms(query) {
+function clues(query) {
   const terms = new Set(query.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []);
   for (const word of "the and for with movie film about where other very great purpose serving country realistic".split(" ")) terms.delete(word);
+  return terms;
+}
+
+export function plotPhrase(query) {
+  if (/\b(no|not|without|except|avoid|never)\b/i.test(query)) return "";
+  const words = [...clues(query)];
+  if (words.length < 2 || words.length > 8) return "";
+  const phrase = words.join(" ");
+  return query.toLowerCase().replace(/\s+/g, " ").includes(phrase) ? phrase : "";
+}
+
+export function searchTerms(query) {
+  const terms = clues(query);
   for (const group of [["india","indian"], ["spy","spies","espionage","undercover","intelligence"]]) {
     if (group.some(word => terms.has(word))) group.forEach(word => terms.add(word));
   }
   return [...terms].slice(0, 32).join(" | ");
+}
+export async function selectMatches(query, movies, rerank = rank) {
+  // Protect direct plot evidence even when a film has no vector yet.
+  const direct = movies.filter(m => m.direct).slice(0, 3);
+  const candidates = movies.map(({ id, title, overview, context }) => ({ id, title, overview, context }));
+  let picks;
+  try {
+    picks = await rerank(query, candidates);
+  } catch (error) {
+    if (!direct.length) throw error;
+    picks = [];
+  }
+  const missing = direct.filter(m => !picks.some(p => p.id === m.id));
+  return picks.slice(0, 5 - missing.length).concat(missing.map(({id,title,overview}) => ({
+    id, title, overview, reason: 'The synopsis mentions “' + plotPhrase(query) + '”.',
+  })));
 }
 setInterval(() => attempts.clear(), 60000).unref();
 
@@ -72,6 +101,7 @@ export async function describeMovie(req, res) {
     if (hit && hit.until > Date.now()) return res.json({ results: hit.results });
     const vector = await embed(query).catch(() => null);
     const terms = searchTerms(query);
+    const phrase = plotPhrase(query);
     const movies = await prisma.$queryRaw`
       WITH taste AS (
         SELECT genre, avg(r.score - 6) AS preference
@@ -81,6 +111,7 @@ export async function describeMovie(req, res) {
       ), candidates AS (
       SELECT m.tmdb_id AS id, m.title, left(m.overview, 700) AS overview,
         left(p.source, 420) AS context,
+        coalesce(lower(m.overview) ~ ${phrase ? "\\m" + phrase + "\\M" : null}::text, false) AS direct,
         ts_rank_cd(to_tsvector('english', coalesce(p.source, m.title || ' ' || m.overview)),
           to_tsquery('english', ${terms})) AS lexical,
         (p.embedding OPERATOR(extensions.<=>) ${vector}::extensions.vector)
@@ -90,14 +121,14 @@ export async function describeMovie(req, res) {
       ), ranked AS (
         SELECT *, row_number() OVER (ORDER BY distance, id) AS semantic_rank,
           row_number() OVER (ORDER BY lexical DESC, distance, id) AS keyword_rank
-        FROM candidates WHERE distance IS NOT NULL OR lexical > 0
+        FROM candidates WHERE direct OR distance IS NOT NULL OR lexical > 0
       )
-      SELECT id, title, overview, context FROM ranked
-      ORDER BY (CASE WHEN distance IS NOT NULL THEN 1.0/(60+semantic_rank) ELSE 0 END
+      SELECT id, title, overview, context, direct FROM ranked
+      ORDER BY direct DESC, (CASE WHEN distance IS NOT NULL THEN 1.0/(60+semantic_rank) ELSE 0 END
               + CASE WHEN lexical > 0 THEN 1.0/(60+keyword_rank) ELSE 0 END) DESC, id
       LIMIT 40`;
     if (!movies.length) return res.status(503).json({ error: "No indexed movies available. Try title search." });
-    const results = await rank(query, movies);
+    const results = await selectMatches(query, movies);
     if (!userId && vector && results.length) {
       if (cache.size >= 200) cache.delete(cache.keys().next().value);
       cache.set(cacheKey, { results, until: Date.now() + 900000 });
