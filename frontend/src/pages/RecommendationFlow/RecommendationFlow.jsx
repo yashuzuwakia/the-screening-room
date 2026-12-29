@@ -56,9 +56,14 @@ function OptionCard({ selected, onClick, className = "", children }) {
 
 function PlatformMark({ platform }) {
   const Icon = platform.Icon;
+  const [failed, setFailed] = useState(false);
   return (
-    <span className="platform-mark" style={{ "--platform-color": platform.color }}>
-      <Icon size={24} strokeWidth={2.25} />
+    <span className="platform-mark" style={{ "--platform-color": platform.color }} aria-hidden="true">
+      {platform.logo && !failed ? (
+        <img src={`https://image.tmdb.org/t/p/w154/${platform.logo}`} alt="" onError={() => setFailed(true)} />
+      ) : (
+        <Icon size={24} strokeWidth={2.25} />
+      )}
     </span>
   );
 }

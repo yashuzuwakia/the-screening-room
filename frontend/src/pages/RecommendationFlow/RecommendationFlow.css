@@ -243,6 +243,15 @@
     inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
 }
 
+.platform-mark img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  min-width: 0;
+  min-height: 0;
+}
+
 .platform-mark svg {
   color: #fff;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
