@@ -70,11 +70,11 @@ export function scoreMovie(movie, prefs, { runtimeFiltered = false, platformFilt
   };
 }
 
-export function rankMovies(movies, prefs, context) {
+export function rankMovies(movies, prefs, context, limit = FINAL_CUT) {
   return movies
     .map((movie) => scoreMovie(movie, prefs, context))
     .sort((a, b) => b.score - a.score)
-    .slice(0, FINAL_CUT);
+    .slice(0, limit);
 }
 
 export function explainMatch(movie, prefs) {

@@ -11,25 +11,25 @@ const MAX_BATCH_REFRESH = 2;
  */
 export function useResultsRecommendations(prefs, excludeIds) {
   const { watchRegion } = useProfile();
-  const [batch, setBatch] = useState(0);
+  const [{ batch, excluded }, setBatch] = useState(() => ({ batch: 0, excluded: excludeIds.slice(-500) }));
 
   const fetcher = useCallback(() => {
     return getRecommendations({
       ...prefs,
       watchRegion,
-      excludeIds,
+      excludeIds: excluded,
       _batch: batch,
     });
-  }, [prefs, watchRegion, batch, excludeIds]);
+  }, [prefs, watchRegion, batch, excluded]);
 
   const { data, error, isLoading } = useAsync(fetcher);
 
   const canRequestFreshBatch = batch < MAX_BATCH_REFRESH && !data?.exhausted;
 
-  const requestFreshBatch = useCallback(() => {
+  const requestFreshBatch = useCallback((extra = []) => {
     if (!canRequestFreshBatch) return;
-    setBatch((n) => n + 1);
-  }, [canRequestFreshBatch]);
+    setBatch(({ batch }) => ({ batch: batch + 1, excluded: [...new Set([...excludeIds, ...extra])].slice(-500) }));
+  }, [canRequestFreshBatch, excludeIds]);
 
   return {
     data,

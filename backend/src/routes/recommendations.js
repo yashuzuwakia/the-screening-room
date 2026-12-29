@@ -5,7 +5,9 @@ import { getRuntimeOption } from "../constants/runtimes.js";
 import { getPlatform } from "../constants/platforms.js";
 import { getRecommendations } from "../services/recommendationService.js";
 import { explainMatch } from "../services/recommendationEngine.js";
-import { optionalAuth } from "../middleware/auth.js";
+import { optionalAuth, requireAuth } from "../middleware/auth.js";
+import { loadTaste } from "../services/taste.js";
+import { refreshCommunityStats } from "../services/ratingService.js";
 import { prisma } from "../lib/prisma.js";
 
 const router = Router();
@@ -30,10 +32,48 @@ function validatePrefs(body) {
   return prefs;
 }
 
+// A quick verdict must never replace an existing review or undo a later edit.
+router.post("/verdict", requireAuth, async (req, res) => {
+  const scores = new Map([["love",9],["good",7.5],["bad",4.5],["ugly",2]]);
+  const { tmdbId, verdict } = req.body ?? {};
+  if (!Number.isInteger(tmdbId) || !scores.has(verdict)) return res.sendStatus(400);
+  const movie = await prisma.movie.findUnique({where:{tmdbId}});
+  if (!movie) return res.sendStatus(404);
+  try {
+    const rating = await prisma.$transaction(async tx => {
+      const row = await tx.rating.create({data:{userId:req.user.id, movieId:movie.id,
+        score:scores.get(verdict), review:"verdict:"+verdict}});
+      await refreshCommunityStats(movie.id, tx);
+      return row;
+    });
+    res.status(201).json({id:rating.id, updatedAt:rating.updatedAt});
+  } catch (error) {
+    if (error.code === "P2002") return res.sendStatus(409);
+    throw error;
+  }
+});
+
+router.delete("/verdict", requireAuth, async (req, res) => {
+  const parsed = z.object({id:z.string(), updatedAt:z.string().datetime()}).safeParse(req.body);
+  if (!parsed.success) return res.sendStatus(400);
+  const removed = await prisma.$transaction(async tx => {
+    const where = {...parsed.data, userId:req.user.id};
+    const row = await tx.rating.findFirst({where});
+    if (!row || !(await tx.rating.deleteMany({where})).count) return false;
+    await refreshCommunityStats(row.movieId, tx);
+    return true;
+  });
+  res.sendStatus(removed ? 200 : 409);
+});
+
+router.get("/taste", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "private, no-store").json((await loadTaste(req.user.id)).summary);
+});
+
 router.post("/", optionalAuth, async (req, res, next) => {
   try {
     const prefs = validatePrefs(req.body);
-    const payload = await getRecommendations(prefs);
+    const payload = await getRecommendations(prefs, req.user?.id);
 
     const top = payload.results[0];
     const explanation = top ? explainMatch(top, prefs) : null;

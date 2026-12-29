@@ -12,6 +12,9 @@ import PageLoader from "../../components/common/PageLoader";
 import { useResultsRecommendations } from "../../hooks/useResultsRecommendations";
 import { useMovieDetails } from "../../hooks/useMovies";
 import { fetchSeenTmdbIds } from "../../services/seenApi";
+import { useProfile } from "../../hooks/useProfile";
+import { apiFetch } from "../../services/apiClient";
+import { VERDICTS } from "../../constants/verdicts";
 import { explainMatch } from "../../services/recommendationEngine";
 import { preferencesFromSearch } from "../../utils/preferences";
 import { loadResultsSession, saveResultsSession, sessionMatchesSearch } from "../../utils/resultsSession";
@@ -19,6 +22,7 @@ import {
   loadPassedIds,
   loadSeenMovieIds,
   markMovieSeen,
+  unmarkMovieSeen,
   mergeSeenMovieIds,
   savePassedIds,
 } from "../../utils/resultsPasses";
@@ -55,6 +59,11 @@ function PreferenceSummary({ prefs }) {
 }
 
 function ResultsView({ search, prefs, resumeLast }) {
+  const { isSignedIn } = useProfile();
+  const [ratingId, setRatingId] = useState(null);
+  const [last, setLast] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [feedbackError, setFeedbackError] = useState("");
   const [passedIds, setPassedIds] = useState(() => loadPassedIds(search));
   const [seenIds, setSeenIds] = useState(() => loadSeenMovieIds());
   const [batchExcludeIds, setBatchExcludeIds] = useState([]);
@@ -115,16 +124,41 @@ function ResultsView({ search, prefs, resumeLast }) {
     savePassedIds(search, next);
   };
 
-  const markSeenAndNext = () => {
-    if (!pick) return;
-    recordPrefsPick(prefs, pick.id);
-    const next = new Set(passedIds);
-    next.add(pick.id);
-    markMovieSeen(pick.id);
-    setSeenIds((prev) => new Set(prev).add(pick.id));
-    setPassedIds(next);
-    savePassedIds(search, next);
+  const markSeenAndNext = async (verdict) => {
+    if (!pick || busy) return;
+    setBusy(true);
+    setFeedbackError("");
+    try {
+      let receipt;
+      if (verdict) receipt = await apiFetch("/recommendations/verdict", {method:"POST", body:{tmdbId:pick.id, verdict}});
+      else if (isSignedIn) await apiFetch("/seen", { method: "POST", body: { tmdbIds: [pick.id] } });
+      markMovieSeen(pick.id, {sync:false});
+      setLast({id:pick.id, title:pick.title, verdict, receipt});
+      setRatingId(null);
+      setSeenIds(prev => new Set(prev).add(pick.id));
+    } catch {
+      setFeedbackError("Could not save. Please try again.");
+    } finally { setBusy(false); }
   };
+
+  const undo = async () => {
+    setBusy(true);
+    setFeedbackError("");
+    try {
+      if (last.verdict) await apiFetch("/recommendations/verdict", {method:"DELETE", body:last.receipt});
+      else if (isSignedIn) await apiFetch("/seen/" + last.id, {method:"DELETE"});
+      unmarkMovieSeen(last.id);
+      setSeenIds(prev => new Set([...prev].filter(id => id !== last.id)));
+      setLast(null);
+      setRatingId(null);
+    } catch { setFeedbackError("Could not undo. Please try again."); }
+    finally { setBusy(false); }
+  };
+  const notice = <div role="status">
+    {last && <div className="match__feedback">{last.title} · Watched{last.verdict ? " and rated" : ""}
+      <button className="match__next" disabled={busy} onClick={undo}>Undo</button></div>}
+    {feedbackError}
+  </div>;
 
   const promoteToMain = (movie) => {
     if (!movie) return;
@@ -152,7 +186,7 @@ function ResultsView({ search, prefs, resumeLast }) {
 
   const findMore = () => {
     setBatchExcludeIds((previous) => [...new Set([...previous, ...results.map((movie) => movie.id)])]);
-    requestFreshBatch();
+    requestFreshBatch(results.map(movie => movie.id));
   };
 
   if (isLoading) return <PageLoader label="Finding matches for your preferences..." />;
@@ -182,6 +216,7 @@ function ResultsView({ search, prefs, resumeLast }) {
           </Link>
         </motion.div>
         <PreferenceSummary prefs={prefs} />
+        {notice}
         <EmptyState
           icon={SearchX}
           title={passedAll ? "No more picks in this list" : "No matches found"}
@@ -191,7 +226,7 @@ function ResultsView({ search, prefs, resumeLast }) {
               : "Try loosening your genre or platform choices."
           }
         >
-          {canRequestFreshBatch && passedIds.size > 0 && (
+          {canRequestFreshBatch && (passedIds.size > 0 || last) && (
             <button type="button" className="btn btn--secondary" onClick={findMore}>Find more picks</button>
           )}
           <Link to="/find" className="btn btn--primary">
@@ -301,15 +336,27 @@ function ResultsView({ search, prefs, resumeLast }) {
                 <Sparkles size={16} /> Why we picked it
               </p>
               <p>{explainMatch(pick, prefs, details?.id === pick.id && details.availabilitySource !== "offline" ? details : null)}</p>
+              {pick.tasteReason && <p>{pick.tasteReason}</p>}
             </div>
 
             <div className="match__actions">
               <Link to={`/movie/${movie.id}`} className="btn btn--primary btn--lg"><Info size={18} /> View movie details</Link>
               <WatchlistButton movie={movie} />
             </div>
-            {alternatives.length > 0 && <button type="button" className="match__next" onClick={skipForThisSearch}>Show another pick</button>}
-            {alternatives.length === 0 && canRequestFreshBatch && <button type="button" className="match__next" onClick={findMore}>Show another pick</button>}
-            <details className="match__options"><summary>More options</summary><button type="button" className="btn btn--ghost btn--sm" onClick={markSeenAndNext}>Already seen this movie</button></details>
+            {notice}
+            {ratingId === pick.id ? (
+              <fieldset className="match__feedback" disabled={busy}>
+                <legend>What did you think of {pick.title}?</legend>
+                {isSignedIn ? VERDICTS.map(({id,short,Icon}) =>
+                  <button key={id} className="btn btn--ghost btn--sm" onClick={()=>markSeenAndNext(id)}><Icon size={16}/>{short}</button>
+                ) : <Link to="/login">Sign in to rate</Link>}
+                <button className="match__next" onClick={()=>markSeenAndNext()}>{isSignedIn ? "Skip rating" : "Mark watched on this device"}</button>
+                <button className="btn btn--ghost btn--sm" onClick={()=>setRatingId(null)}>Cancel</button>
+              </fieldset>
+            ) : <div className="match__feedback">
+              <button disabled={busy} className="match__next" onClick={()=>setRatingId(pick.id)}>Already watched</button>
+              {(alternatives.length > 0 || canRequestFreshBatch) && <button disabled={busy} className="match__next" onClick={alternatives.length ? skipForThisSearch : findMore}>Show another pick</button>}
+            </div>}
           </div>
         </div>
       </motion.article>

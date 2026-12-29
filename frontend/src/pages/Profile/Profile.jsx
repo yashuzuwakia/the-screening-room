@@ -13,6 +13,7 @@ import {
   MapPin,
 } from "lucide-react";
 import ProfileSecurity from "../../components/profile/ProfileSecurity";
+import MovieTaste from "../../components/profile/MovieTaste";
 import { PRIVACY_EMAIL } from "../../constants/privacy";
 import EmptyState from "../../components/common/EmptyState";
 import ProfileEditPanel from "../../components/profile/ProfileEditPanel";
@@ -148,6 +149,7 @@ export default function Profile() {
         ))}
       </ul>
 
+      {useApi && <MovieTaste key={email} />}
       <section className="profile__section">
         <div className="profile__section-head">
           <h2 className="profile__section-title">

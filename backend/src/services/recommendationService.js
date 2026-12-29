@@ -5,6 +5,7 @@ import { getMood } from "../constants/moods.js";
 import { getPlatform } from "../constants/platforms.js";
 import { getRuntimeOption } from "../constants/runtimes.js";
 import { rankMovies } from "./recommendationEngine.js";
+import { loadTaste, personalize } from "./taste.js";
 import { enrichMoviesFromDb } from "./movieSync.js";
 import { applyRegionalDiscover } from "../constants/regionalDiscover.js";
 
@@ -83,9 +84,10 @@ async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
 }
 
 /** Wizard recommendations; with excludeIds we page deeper into TMDB discover until we have fresh titles. */
-export async function getRecommendations(prefs) {
+export async function getRecommendations(prefs, userId) {
   const startedAt = Date.now();
-  const excludeIds = prefs.excludeIds ?? [];
+  const taste = userId ? await loadTaste(userId) : null;
+  const excludeIds = [...(prefs.excludeIds ?? []), ...(taste?.watched ?? [])];
   let candidates = [];
   let context = {};
   let source = "tmdb";
@@ -114,7 +116,8 @@ export async function getRecommendations(prefs) {
   }
 
   candidates = await enrichMoviesFromDb(candidates);
-  const results = rankMovies(withoutExcluded(candidates, excludeIds), prefs, context);
+  const ranked = rankMovies(withoutExcluded(candidates, excludeIds), prefs, context, 40);
+  const results = (taste ? await personalize(ranked, taste, userId, prefs) : ranked).slice(0,10);
 
   return {
     results,
