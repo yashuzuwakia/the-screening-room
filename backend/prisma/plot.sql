@@ -6,3 +6,8 @@ CREATE TABLE IF NOT EXISTS movie_search.plots (
   source text NOT NULL,
   embedding extensions.vector(768) NOT NULL
 );
+CREATE TABLE IF NOT EXISTS movie_search.schedule (
+  job text PRIMARY KEY,
+  started timestamptz NOT NULL DEFAULT now(),
+  batch integer NOT NULL DEFAULT 0
+);

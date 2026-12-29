@@ -12,11 +12,8 @@ async function prepareSearch() {
   const run = promisify(execFile);
   const cwd = fileURLToPath(new URL("../", import.meta.url));
   const script = "src/indexPlots.js";
-  let stage = "Gemini check";
+  let stage = "pgvector setup";
   try {
-    await run(process.execPath, [script, "--check"], { cwd });
-    console.log("[search] Gemini embedding and ranking verified");
-    stage = "pgvector setup";
     await run(process.execPath, ["node_modules/prisma/build/index.js", "db", "execute",
       "--schema", "prisma/schema.prisma", "--file", "prisma/plot.sql"], { cwd });
     stage = "catalog indexing";
@@ -42,7 +39,10 @@ async function start() {
     console.log(`[api] health → http://localhost:${config.port}/api/health`);
   });
   void requestPrivacyCleanup();
-  if (process.env.RENDER === "true" && process.env.GEMINI_API_KEY) void prepareSearch();
+  if (process.env.RENDER === "true" && process.env.GEMINI_API_KEY) {
+    void prepareSearch();
+    setInterval(prepareSearch, 3600000).unref();
+  }
   setInterval(requestPrivacyCleanup, 60 * 60 * 1000).unref();
 }
 
