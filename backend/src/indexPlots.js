@@ -3,6 +3,7 @@ import { prisma } from "./lib/prisma.js";
 import { setTimeout as pause } from "node:timers/promises";
 import { tmdbFetch } from "./lib/tmdb.js";
 import { toDbMovieFields } from "./utils/movieDto.js";
+import { budget, discoveryPage } from "./indexBudget.js";
 
 async function discover(params) {
   const { results } = await tmdbFetch("/discover/movie", params);
@@ -19,36 +20,42 @@ async function indexBatch() {
   const [claim] = await prisma.$queryRaw`
     INSERT INTO movie_search.schedule(job) VALUES ('plots')
     ON CONFLICT(job) DO UPDATE SET started=now(), batch=movie_search.schedule.batch+1
-    WHERE movie_search.schedule.started < now() - interval '59 minutes' RETURNING batch`;
+    WHERE movie_search.schedule.started < now() - interval '20 minutes' RETURNING batch`;
   if (!claim) return;
-  const [{ total, bytes }] = await prisma.$queryRaw`
-    SELECT count(*)::int AS total, pg_database_size(current_database()) AS bytes FROM movie_search.plots`;
-  if (bytes > 420000000n) return console.warn("Database storage guard reached");
+  const [{ total, bytes, used }] = await prisma.$queryRaw`
+    SELECT count(*)::int AS total, pg_database_size(current_database()) AS bytes,
+      coalesce((SELECT batch FROM movie_search.schedule WHERE job =
+        'free:' || (now() AT TIME ZONE 'America/Los_Angeles')::date::text),0) AS used
+    FROM movie_search.plots`;
+  const limit = budget(total, used, bytes);
+  if (!limit) return console.log("Paused", total, used, bytes);
   const day = offset => new Date(Date.now() - offset * 86400000).toISOString().slice(0,10);
   const [daily] = await prisma.$queryRaw`
     INSERT INTO movie_search.schedule(job) VALUES ('releases')
     ON CONFLICT(job) DO UPDATE SET started=now()
     WHERE movie_search.schedule.started::date < current_date RETURNING job`;
   if (daily) await discover({ "primary_release_date.gte": day(7), "primary_release_date.lte": day(0) });
-  let regional = [];
-  if (total < 10000) {
-    const page = claim.batch % 500 + 1;
-    regional = await discover({ page, with_origin_country: "IN" });
-    await discover({ page });
+  const regional = [];
+  for (let i = 0; i < Math.ceil(limit / 16); i++) {
+    const [cursor] = await prisma.$queryRaw`
+      INSERT INTO movie_search.schedule(job) VALUES ('catalog')
+      ON CONFLICT(job) DO UPDATE SET batch=movie_search.schedule.batch+1 RETURNING batch`;
+    const params = discoveryPage(cursor.batch);
+    const ids = await discover({ ...params, sort_by:"vote_count.desc", "primary_release_date.lte":day(0) });
+    if (params.with_origin_country === "IN") regional.push(...ids);
   }
   const rows = await prisma.$queryRaw`
     SELECT m.id, m.tmdb_id FROM public.movies m
     LEFT JOIN movie_search.plots p ON p.movie_id=m.id
-    WHERE trim(m.overview) <> '' AND (p.source IS NULL OR p.source NOT LIKE 'Film: %')
-      AND (${total}::int < 10000 OR m.release_date >= ${day(14)})
-    ORDER BY (m.tmdb_id = ANY(${regional.slice(0,6)}::int[])) DESC,
+    WHERE trim(m.overview) <> '' AND p.movie_id IS NULL
+    ORDER BY (m.tmdb_id = ANY(${regional.slice(0,Math.ceil(limit*0.4))}::int[])) DESC,
       (m.release_date BETWEEN ${day(7)} AND ${day(0)}) DESC NULLS LAST,
-      m.popularity DESC NULLS LAST LIMIT 20`;
+      m.popularity DESC NULLS LAST LIMIT ${limit}`;
   let count = 0;
   for (const row of rows) {
     const film = await tmdbFetch("/movie/" + row.tmdb_id, { append_to_response: "keywords,credits" })
       .catch(error => { if (error.status !== 404) throw error; });
-    if (!film?.overview) continue;
+    if (!film?.overview || film.adult) continue;
     const names = items => items?.map(item => item.name).join(", ") ?? "";
     const source = [
       "Film: " + film.title, film.original_title, film.release_date, film.original_language,
@@ -56,12 +63,18 @@ async function indexBatch() {
       "Director: " + names(film.credits?.crew?.filter(person => person.job === "Director")),
       "Cast: " + names(film.credits?.cast?.slice(0,5)), film.overview,
     ].filter(Boolean).join("\n");
+    const reserved = await prisma.$queryRaw`
+      INSERT INTO movie_search.schedule(job,batch)
+      VALUES ('free:' || (now() AT TIME ZONE 'America/Los_Angeles')::date::text,1)
+      ON CONFLICT(job) DO UPDATE SET batch=movie_search.schedule.batch+1
+      WHERE movie_search.schedule.batch < 900 RETURNING batch`;
+    if (!reserved.length) break;
     const vector = await embed(source);
     await prisma.$executeRaw`INSERT INTO movie_search.plots(movie_id, source, embedding)
       VALUES (${row.id}, ${source}, ${vector}::extensions.vector)
-      ON CONFLICT (movie_id) DO UPDATE SET source=excluded.source, embedding=excluded.embedding`;
+      ON CONFLICT (movie_id) DO NOTHING`;
     count++;
-    await pause(4000);
+    await pause(1200);
   }
   console.log("Indexed", count, "movies");
 }

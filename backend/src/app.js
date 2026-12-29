@@ -48,6 +48,18 @@ export function createApp() {
     });
   });
 
+  app.get("/api/index-progress", async (req, res) => {
+    try {
+      const { prisma } = await import("./lib/prisma.js");
+      const [row] = await prisma.$queryRaw`
+        SELECT count(*)::int AS indexed, coalesce((SELECT batch FROM movie_search.schedule
+          WHERE job='free:' || (now() AT TIME ZONE 'America/Los_Angeles')::date::text),0) AS attempts
+        FROM movie_search.plots`;
+      res.json({ ...row, target: 30000, dailyLimit: 900 });
+    } catch {
+      res.status(503).json({error:"Index unavailable"});
+    }
+  });
   app.use("/api/auth", authRoutes);
   app.use("/api/auth", profileAvatarRoutes);
   app.use("/api/movies", movieRoutes);

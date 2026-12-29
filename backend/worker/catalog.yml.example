@@ -1,0 +1,14 @@
+name: Check free movie indexing
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  progress:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check catalog progress on Render
+        run: curl --fail --show-error --max-time 150 https://the-screening-room-api.onrender.com/api/index-progress
