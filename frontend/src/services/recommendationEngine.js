@@ -20,7 +20,7 @@ function genreAffinity(movieGenres, targetGenres) {
   if (!targetGenres.length) return 1;
   const hits = targetGenres.filter((g) => movieGenres.includes(g)).length;
   if (!hits) return 0.15;
-  return clamp01(0.7 + 0.3 * (hits / Math.min(targetGenres.length, 2)));
+  return clamp01(0.5 + 0.5 * (hits / targetGenres.length));
 }
 
 function runtimeFit(runtime, maxMinutes, runtimeFiltered) {
@@ -128,6 +128,8 @@ export function explainMatch(movie, prefs, details) {
     .map((provider) => provider.name);
   if (streamingOn.length) {
     sentences.push(`You can stream it on ${formatList(streamingOn)}.`);
+  } else if (movie.platformFilterRelaxed) {
+    sentences.push("We couldn’t confirm this on your selected services. Check availability before watching.");
   }
 
   return sentences.join(" ");

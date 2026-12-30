@@ -74,7 +74,20 @@ async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
         }
       : null;
 
-  let candidates = await discoverPages({ ...base, ...providerFilter }, pageNumbers);
+  // Pair the broad popularity feed with a tighter intersection, using the same provider and runtime limits.
+  const params = { ...base, ...providerFilter };
+  const requested = [...new Set(prefs.genres)];
+  const moodIds = mood?.genreIds ?? [];
+  const intersection = requested.length > 1 ? requested :
+    requested.length && moodIds.length && !moodIds.includes(requested[0]) ? [requested[0], moodIds[0]] : [];
+  const [broad, focused] = await Promise.all([
+    discoverPages(params, pageNumbers),
+    pageNumbers.includes(1) && intersection.length
+      ? discoverPages({ ...params, with_genres: intersection.join(","), sort_by:"vote_average.desc",
+          "vote_count.gte": Math.max(50, params["vote_count.gte"]) }, [1]).catch(()=>[])
+      : [],
+  ]);
+  let candidates = [...broad, ...focused];
 
   if (!candidates.length && providerFilter) {
     candidates = (await discoverPages(base, pageNumbers)).map((movie) => ({ ...movie, platformFilterRelaxed: true }));
@@ -119,7 +132,12 @@ export async function getRecommendations(prefs, userId) {
     source = "error";
   }
 
+  if (candidates.some(movie => !movie.platformFilterRelaxed)) {
+    candidates = candidates.filter(movie => !movie.platformFilterRelaxed);
+  }
   candidates = await enrichMoviesFromDb(candidates);
+  const maxMinutes = getRuntimeOption(prefs.runtime)?.maxMinutes;
+  candidates = candidates.filter(movie => !movie.runtime || !maxMinutes || movie.runtime <= maxMinutes);
   const ranked = rankMovies(withoutExcluded(candidates, excludeIds), prefs, context, 40);
   const results = (taste ? await personalize(ranked, taste, userId, prefs) : ranked).slice(0,10);
 
