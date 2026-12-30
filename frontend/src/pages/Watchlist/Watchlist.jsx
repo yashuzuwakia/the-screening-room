@@ -64,13 +64,10 @@ export default function Watchlist() {
   if (loadError) return <div className="container page" role="alert">Could not load your watchlist. <button className="btn btn--secondary" onClick={reload}>Retry</button></div>;
 
   return (
-    <div className="container page">
+    <div>
       <header className="watchlist__header" inert={Boolean(pending)}>
         <div>
-          <span className="eyebrow">
-            <Bookmark size={14} /> Your collection
-          </span>
-          <h1 className="watchlist__title">Watchlist</h1>
+          <h2 className="watchlist__title">Watchlist</h2>
           {items.length > 0 && (
             <p className="text-muted">
               {items.length} {items.length === 1 ? "movie" : "movies"}

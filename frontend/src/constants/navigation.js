@@ -6,7 +6,7 @@ export const SHOW_COMMUNITY_NAV = false;
 const ALL_MAIN_NAV = [
   { to: "/", label: "Home", Icon: Home, end: true },
   { to: "/discover", label: "Discover", Icon: Compass },
-  { to: "/watchlist", label: "Watchlist", Icon: Bookmark, badge: "watchlist" },
+  { to: "/library", label: "Library", Icon: Bookmark, badge: "watchlist" },
   { to: "/community", label: "Community", Icon: Users, navKey: "community" },
   { to: "/profile", label: "Profile", Icon: UserRound, requiresSignIn: true },
 ];

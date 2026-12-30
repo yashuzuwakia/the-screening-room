@@ -1,4 +1,3 @@
-import WatchHistory from "../../components/profile/WatchHistory";
 import PageLoader from "../../components/common/PageLoader";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -242,9 +241,8 @@ export default function Profile() {
 }
 
 function AccountMovies() {
-  const [revision, setRevision] = useState(0);
   return <>
-    <MovieTaste key={revision} />
-    <WatchHistory revision={revision} refresh={() => setRevision(n => n + 1)} />
+    <MovieTaste />
+    <Link className="btn btn--secondary" to="/library/watched">View watch history</Link>
   </>;
 }

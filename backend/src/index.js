@@ -1,3 +1,4 @@
+import { prepareLibrary } from "./services/library.js";
 import { createApp } from "./app.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -28,6 +29,9 @@ async function start() {
   try {
     await prisma.$connect();
     console.log("[db] connected");
+    await prepareLibrary();
+    setInterval(() => prisma.$executeRaw`DELETE FROM library_private.undo WHERE created < now() - interval '5 minutes'`
+      .catch(() => console.warn("Undo cleanup failed")), 300000).unref();
   } catch (error) {
     console.error("[db] Could not connect. Start Postgres: docker compose up -d");
     console.error(error.message);

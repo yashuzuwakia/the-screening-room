@@ -15,6 +15,8 @@ export default function Privacy() {
         <li><strong>Community.</strong> We store posts, replies, images, and likes you submit. Other viewers can see community contributions and the display name and avatar used alongside them. Anyone with a direct link can view uploaded avatars and community images.</li>
       </ul>
 
+      <h2>Library sharing</h2>
+      <p>Watch history is private by default. Anyone with a link you create can see its title, selected movies and, only if enabled, ratings. A snapshot stays unchanged until you revoke the link or delete your account. Revoking cannot erase copies others saved. Removed history entries are temporarily held for undo for five minutes and purged during scheduled cleanup.</p>
       <h2>Browser storage</h2>
       <p>We use browser storage to keep you signed in and remember preferences, recent searches, and recommendation choices. Signing out clears the session token. Clearing site data in your browser removes local information from that browser. Information synced to your account stays on the service until removed separately.</p>
 

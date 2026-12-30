@@ -1,3 +1,4 @@
+import libraryRoutes from "./routes/library.js";
 import express from "express";
 import { optionalAuth } from "./middleware/auth.js";
 import { describeMovie } from "./services/plotSearch.js";
@@ -65,6 +66,7 @@ export function createApp() {
   app.use("/api/movies", movieRoutes);
   app.post("/api/describe", optionalAuth, describeMovie);
   app.use("/api/watchlist", watchlistRoutes);
+  app.use("/api/library", libraryRoutes);
   app.use("/api/seen", seenRoutes);
   app.use("/api/recommendations", recommendationRoutes);
   app.use("/api/community", communityRoutes);

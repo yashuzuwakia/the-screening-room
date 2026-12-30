@@ -1,0 +1,86 @@
+import { prisma } from "../lib/prisma.js";
+import { randomUUID } from "node:crypto";
+import { refreshCommunityStats } from "./ratingService.js";
+import { hasReview } from "./watchHistory.js";
+
+export async function prepareLibrary() {
+  await prisma.$transaction(async db => {
+    await db.$executeRaw`CREATE SCHEMA IF NOT EXISTS library_private`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.lists (
+      token uuid PRIMARY KEY, owner_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+      name text NOT NULL, movies jsonb NOT NULL, created timestamptz NOT NULL DEFAULT now())`;
+    await db.$executeRaw`CREATE INDEX IF NOT EXISTS lists_owner ON library_private.lists(owner_id)`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.undo (
+      token uuid PRIMARY KEY, owner_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+      payload jsonb NOT NULL, created timestamptz NOT NULL DEFAULT now())`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.origins (
+      id integer PRIMARY KEY, language text, countries text[] NOT NULL)`;
+    await db.$executeRaw`DELETE FROM library_private.undo WHERE created < now() - interval '5 minutes'`;
+  });
+}
+
+export function conflict(message = "History changed. Refresh and try again.") {
+  throw Object.assign(new Error(message), { status: 409 });
+}
+
+export function snapshot(rows, ids, showRatings) {
+  const byId = new Map(rows.map(m => [m.id, m]));
+  return [...new Set(ids)].map(id => {
+    const movie = byId.get(id);
+    if (!movie) conflict();
+    const { title, year, posterUrl, score } = movie;
+    return { id, title, year, posterUrl, ...(showRatings ? { score } : {}) };
+  });
+}
+
+const scores = { love: 9, good: 7.5, bad: 4.5, ugly: 2 };
+export async function changeHistory(userId, tmdbId, action, expected) {
+  return prisma.$transaction(async db => {
+    const key = { userId, tmdbId };
+    const seen = await db.userSeenMovie.findUnique({ where: { userId_tmdbId: key } });
+    const movie = await db.movie.findUnique({ where: { tmdbId }, select: { id: true } });
+    const ratingKey = { userId, movieId: movie?.id };
+    const rating = movie && await db.rating.findUnique({ where: { userId_movieId: ratingKey } });
+    const watched = seen?.source === "watched";
+    if ((!watched && !rating) || (rating?.score ?? null) !== expected) conflict();
+    const deleting = action === "remove" || action === "clear";
+    const written = hasReview(rating?.review);
+    if (written && deleting) conflict("Remove your written review first to avoid losing it.");
+    if (deleting && rating) await db.rating.delete({ where: { id: rating.id } });
+    if (!deleting) {
+      if (!movie) conflict("Open this movie first to load its details.");
+      const data = { score: scores[action], review: written ? rating.review : "verdict:" + action };
+      await db.rating.upsert({ where: { userId_movieId: ratingKey },
+        create: { ...ratingKey, ...data, createdAt: seen?.createdAt }, update: data });
+    }
+    if (action === "clear" && !watched) {
+      if (!rating) conflict();
+      const data = { source: "watched", createdAt: rating.createdAt };
+      await db.userSeenMovie.upsert({ where: { userId_tmdbId: key }, create: { ...key, ...data }, update: data });
+    }
+    if (rating || !deleting) await refreshCommunityStats(movie.id, db);
+    if (action !== "remove") return {};
+    if (watched) await db.userSeenMovie.delete({ where: { id: seen.id } });
+    const token = randomUUID();
+    const payload = JSON.stringify({ tmdbId, seen: watched ? seen : null, rating });
+    await db.$executeRaw`INSERT INTO library_private.undo(token,owner_id,payload)
+      VALUES (${token}::uuid,${userId},${payload}::jsonb)`;
+    return { token };
+  }, { isolationLevel: "Serializable" });
+}
+
+export async function undoRemoval(userId, token) {
+  await prisma.$transaction(async db => {
+    const [row] = await db.$queryRaw`DELETE FROM library_private.undo WHERE token=${token}::uuid
+      AND owner_id=${userId} AND created > now() - interval '5 minutes' RETURNING payload`;
+    if (!row) conflict("Undo expired or already used.");
+    const { tmdbId, seen, rating } = row.payload;
+    if (await db.rating.findFirst({ where: { userId, movie: { tmdbId } } }) ||
+        await db.userSeenMovie.findFirst({ where: { userId, tmdbId, source: "watched" } })) conflict();
+    if (seen) await db.userSeenMovie.create({ data: seen });
+    if (rating) {
+      await db.rating.create({ data: rating });
+      await refreshCommunityStats(rating.movieId, db);
+    }
+  }, { isolationLevel: "Serializable" });
+}
