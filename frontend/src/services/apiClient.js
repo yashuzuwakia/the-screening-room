@@ -1,4 +1,7 @@
-export const API_BASE = (import.meta.env.VITE_API_URL?.trim() || "/api").replace(/\/$/, "");
+const configuredBase = (import.meta.env.VITE_API_URL?.trim() || "/api").replace(/\/$/, "");
+// Route production requests through the site's own origin, including sign-in.
+export const API_BASE = import.meta.env.PROD && configuredBase === "https://the-screening-room-api.onrender.com/api"
+  ? "/api" : configuredBase;
 export const AUTH_STORAGE_KEY = "moviematch:token";
 
 export function getAuthToken() {
@@ -33,7 +36,10 @@ export async function apiFetch(path, { method = "GET", body, auth = true, signal
 
   if (response.status === 204) return null;
 
-  const data = await response.json().catch(() => ({}));
+  const data = await response.json().catch(() => {
+    if (response.ok) throw new Error("The movie service is reconnecting. Please retry.");
+    return {};
+  });
   if (!response.ok) {
     let message = "Request failed";
     if (typeof data.error === "string") message = data.error;

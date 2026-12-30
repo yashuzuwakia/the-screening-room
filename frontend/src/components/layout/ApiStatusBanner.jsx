@@ -4,7 +4,8 @@ import { isTmdbConfigured } from "../../services/tmdbClient";
 import "./ApiStatusBanner.css";
 
 export default function ApiStatusBanner() {
-  const { enabled, checked, ok, retry } = useApiHealth();
+  const { enabled, checked, ok } = useApiHealth();
+  const retry = () => window.location.reload();
   const tmdbOk = isTmdbConfigured;
 
   if (!enabled || !checked || ok) return null;
@@ -14,11 +15,10 @@ export default function ApiStatusBanner() {
       <div className="api-status api-status--info" role="status">
         <Info size={18} aria-hidden="true" />
         <p>
-          Backend is offline — you&apos;re still seeing <strong>live TMDB</strong> movies. Accounts, synced watchlist,
-          and your movie ratings need the API (<code>npm run dev</code> after Docker + Postgres).
+          Movie browsing is available. Sign-in and saved movies are temporarily unavailable.
         </p>
         <button type="button" className="btn btn--ghost btn--sm" onClick={retry}>
-          <RefreshCw size={14} /> Retry API
+          <RefreshCw size={14} /> Reload
         </button>
       </div>
     );
@@ -28,11 +28,10 @@ export default function ApiStatusBanner() {
     <div className="api-status" role="status">
       <AlertCircle size={18} aria-hidden="true" />
       <p>
-        Backend not reachable and no <code>VITE_TMDB_API_KEY</code> — using the built-in demo catalog only. Start the
-        API or add a TMDB key in <code>.env.local</code>.
+        We couldn’t connect to the movie service. You’re seeing sample movies. Reload to reconnect and sign in.
       </p>
       <button type="button" className="btn btn--ghost btn--sm" onClick={retry}>
-        <RefreshCw size={14} /> Retry
+        <RefreshCw size={14} /> Reload
       </button>
     </div>
   );
