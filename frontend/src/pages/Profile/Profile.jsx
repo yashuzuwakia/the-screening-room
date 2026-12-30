@@ -1,3 +1,4 @@
+import WatchHistory from "../../components/profile/WatchHistory";
 import PageLoader from "../../components/common/PageLoader";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -150,7 +151,7 @@ export default function Profile() {
         ))}
       </ul>
 
-      {useApi && <MovieTaste key={email} />}
+      {useApi ? <AccountMovies key={email} /> : <HiddenFromFindSection />}
       <section className="profile__section">
         <div className="profile__section-head">
           <h2 className="profile__section-title">
@@ -220,7 +221,7 @@ export default function Profile() {
         </section>
       )}
 
-      <HiddenFromFindSection />
+
 
       {useApi && (
         <div className="profile__settings">
@@ -238,4 +239,12 @@ export default function Profile() {
       )}
     </div>
   );
+}
+
+function AccountMovies() {
+  const [revision, setRevision] = useState(0);
+  return <>
+    <MovieTaste key={revision} />
+    <WatchHistory revision={revision} refresh={() => setRevision(n => n + 1)} />
+  </>;
 }

@@ -1,3 +1,4 @@
+import { watchHistory } from "../services/watchHistory.js";
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
@@ -6,6 +7,14 @@ import { addSeenMovies, listSeenTmdbIds, removeSeenMovies } from "../services/se
 const router = Router();
 
 router.use(requireAuth);
+
+router.get("/history", async (req, res, next) => {
+  try {
+    res.set("Cache-Control", "private, no-store").json(await watchHistory(req.user.id));
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get("/", async (req, res, next) => {
   try {
