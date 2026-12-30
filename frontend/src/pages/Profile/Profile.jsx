@@ -1,3 +1,4 @@
+import PageLoader from "../../components/common/PageLoader";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import {
@@ -78,7 +79,7 @@ export default function Profile() {
   const avatarSrc = resolveApiMediaUrl(avatarUrl);
   const memberSince = formatMemberSince(createdAt);
 
-  if (isHydrating) return null;
+  if (isHydrating) return <PageLoader label="Checking your session…" />;
   if (!isSignedIn) return <Navigate to="/login" replace />;
 
   const stats = [

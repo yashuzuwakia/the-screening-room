@@ -26,21 +26,14 @@ export async function addToWatchlist(userId, tmdbId) {
 }
 
 export async function removeFromWatchlist(userId, tmdbId) {
-  const movie = await prisma.movie.findUnique({ where: { tmdbId } });
-  if (!movie) return;
-  await prisma.watchlistItem.deleteMany({ where: { userId, movieId: movie.id } });
+  return removeManyFromWatchlist(userId, [tmdbId]);
 }
 
 export async function removeManyFromWatchlist(userId, tmdbIds) {
-  const ids = [...new Set(tmdbIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))];
-  if (ids.length === 0) return 0;
-  const movies = await prisma.movie.findMany({
-    where: { tmdbId: { in: ids } },
-    select: { id: true },
-  });
-  if (movies.length === 0) return 0;
+  const ids = [...new Set(tmdbIds.map(Number).filter(id => Number.isInteger(id) && id > 0))];
+  if (!ids.length) return 0;
   const result = await prisma.watchlistItem.deleteMany({
-    where: { userId, movieId: { in: movies.map((m) => m.id) } },
+    where: { userId, movie: { tmdbId: { in: ids } } },
   });
   return result.count;
 }

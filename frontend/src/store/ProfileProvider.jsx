@@ -32,7 +32,8 @@ const EMPTY_PROFILE = {
 
 export default function ProfileProvider({ children }) {
   const [profile, setProfile] = useLocalStorage(STORAGE_KEY, EMPTY_PROFILE);
-  const apiAuth = isApiMode() && Boolean(getAuthToken());
+  const [initialToken] = useState(() => isApiMode() && getAuthToken());
+  const apiAuth = Boolean(initialToken);
   const [hydrating, setHydrating] = useState(apiAuth);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function ProfileProvider({ children }) {
     let cancelled = false;
     fetchMe()
       .then((user) => {
-        if (cancelled) return;
+        if (cancelled || getAuthToken() !== initialToken) return;
         setProfile((current) => {
           const serverRegion = isValidRegion(user.watchRegion) ? user.watchRegion.toUpperCase() : null;
           const keepLocal = current.watchRegionTouched && isValidRegion(current.watchRegion);
@@ -59,8 +60,11 @@ export default function ProfileProvider({ children }) {
           };
         });
       })
-      .catch(() => {
-        if (!cancelled) logoutUser();
+      .catch(error => {
+        if (!cancelled && getAuthToken() === initialToken && error.status === 401) {
+          logoutUser();
+          setProfile(EMPTY_PROFILE);
+        }
       })
       .finally(() => {
         if (!cancelled) setHydrating(false);
@@ -69,7 +73,7 @@ export default function ProfileProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [apiAuth, setProfile]);
+  }, [apiAuth, initialToken, setProfile]);
 
   const signInLocal = (name, watchRegion = DEFAULT_WATCH_REGION) => {
     const next = isValidRegion(watchRegion) ? watchRegion.toUpperCase() : DEFAULT_WATCH_REGION;
@@ -81,6 +85,7 @@ export default function ProfileProvider({ children }) {
     const result = mode === "google" ? await loginWithGoogle(credentials) : await loginUser(credentials);
     if (!result.user) return result;
     const { user } = result;
+    setHydrating(false);
     setProfile((current) => ({
       ...current,
       name: user.displayName,
@@ -98,6 +103,7 @@ export default function ProfileProvider({ children }) {
   };
 
   const signOut = () => {
+    setHydrating(false);
     if (isApiMode()) logoutUser();
     setProfile((current) => ({
       ...EMPTY_PROFILE,

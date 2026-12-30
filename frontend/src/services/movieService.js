@@ -91,10 +91,28 @@ function globalPopularFromClient() {
   );
 }
 
+const lists = new Map();
+function popularList(path) {
+  const key = "popular:" + path;
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(key));
+    if (cached?.expires > Date.now() && Array.isArray(cached.movies)) return Promise.resolve(cached.movies);
+  } catch { /* Private browsing may block storage. */ }
+  if (lists.has(path)) return lists.get(path);
+  const request = apiFetch(path, { auth:false }).then(({movies}) => {
+    try {
+      if (movies.length) sessionStorage.setItem(key, JSON.stringify({movies, expires:Date.now()+120000}));
+    } catch { /* Storage is optional. */ }
+    return movies;
+  }).finally(()=>lists.delete(path));
+  lists.set(path, request);
+  return request;
+}
+
 /** Same popular list everywhere — not tied to profile country. */
 export function getGlobalPopularMovies() {
   return preferApi(
-    () => apiFetch("/movies/trending?scope=global", { auth: false }).then((data) => data.movies),
+    () => popularList("/movies/trending?scope=global"),
     () => globalPopularFromClient(),
   );
 }
@@ -103,7 +121,7 @@ export function getTrendingMovies(region) {
   const code = (region || WATCH_REGION).toUpperCase();
   const query = `?region=${encodeURIComponent(code)}`;
   return preferApi(
-    () => apiFetch(`/movies/trending${query}`, { auth: false }).then((data) => data.movies),
+    () => popularList(`/movies/trending${query}`),
     () =>
       withFallback(
         () => trendingFromClient(region),

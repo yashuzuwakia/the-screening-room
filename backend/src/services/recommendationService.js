@@ -86,7 +86,10 @@ async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
 /** Wizard recommendations; with excludeIds we page deeper into TMDB discover until we have fresh titles. */
 export async function getRecommendations(prefs, userId) {
   const startedAt = Date.now();
-  const taste = userId ? await loadTaste(userId) : null;
+  const [taste, firstBatch] = await Promise.all([
+    userId ? loadTaste(userId) : null,
+    fetchRemoteCandidates(prefs, CANDIDATE_PAGES).catch(error => ({error})),
+  ]);
   const excludeIds = [...(prefs.excludeIds ?? []), ...(taste?.watched ?? [])];
   let candidates = [];
   let context = {};
@@ -98,7 +101,8 @@ export async function getRecommendations(prefs, userId) {
 
   try {
     for (let i = 0; i < pageSets.length; i += 1) {
-      const batch = await fetchRemoteCandidates(prefs, pageSets[i]);
+      const batch = i === 0 ? firstBatch : await fetchRemoteCandidates(prefs, pageSets[i]);
+      if (batch.error) throw batch.error;
       const merged = i === 0 ? batch.candidates : [...candidates, ...batch.candidates];
       const seen = new Set();
       candidates = merged.filter((m) => !seen.has(m.id) && seen.add(m.id));

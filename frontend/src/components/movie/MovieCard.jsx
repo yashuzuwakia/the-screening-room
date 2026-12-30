@@ -15,6 +15,7 @@ export default function MovieCard({
   badge,
   curateMode = false,
   disableNav = false,
+  hideWatchlist = false,
   onSelect,
 }) {
   const genre = getGenreName(movie.genreIds?.[0]);
@@ -74,7 +75,7 @@ export default function MovieCard({
           </div>
         </div>
       </Link>
-      <WatchlistButton movie={movie} variant="icon" className="movie-card__save" />
+      {!hideWatchlist && <WatchlistButton movie={movie} variant="icon" className="movie-card__save" />}
     </motion.article>
   );
 }

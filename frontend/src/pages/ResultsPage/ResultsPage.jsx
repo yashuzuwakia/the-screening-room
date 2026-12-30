@@ -58,6 +58,16 @@ function PreferenceSummary({ prefs }) {
   );
 }
 
+function ResultsLoader() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return <PageLoader label={`${seconds < 6 ? "Finding movies for your preferences" : "Still waiting for the movie service"} · ${seconds}s elapsed`} />;
+}
+
 function ResultsView({ search, prefs, resumeLast }) {
   const { isSignedIn } = useProfile();
   const [ratingId, setRatingId] = useState(null);
@@ -189,7 +199,7 @@ function ResultsView({ search, prefs, resumeLast }) {
     requestFreshBatch(results.map(movie => movie.id));
   };
 
-  if (isLoading) return <PageLoader label="Finding matches for your preferences..." />;
+  if (isLoading) return <ResultsLoader />;
 
   if (error) {
     return (

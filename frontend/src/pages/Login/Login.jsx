@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Popcorn } from "lucide-react";
 import { useProfile } from "../../hooks/useProfile";
@@ -15,13 +15,12 @@ const actionPrompts = new Map([
 ]);
 
 export default function Login() {
-  const navigate = useNavigate();
   const { state } = useLocation();
   const candidate = state?.returnTo;
   const origin = window.location.origin;
   const returnUrl = typeof candidate === "string" && candidate.startsWith("/") && URL.canParse(candidate, origin)
     ? new URL(candidate, origin) : null;
-  const returnTo = returnUrl?.origin === origin
+  const returnTo = returnUrl?.origin === origin && returnUrl.pathname !== "/login"
     ? `${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}` : "/profile";
   const { isSignedIn, signIn, signInWithApi, useApi } = useProfile();
   const [mode, setMode] = useState("login");
@@ -57,7 +56,6 @@ export default function Login() {
         if (!displayName.trim()) return;
         signIn(displayName, watchRegion);
       }
-      navigate(returnTo, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -89,7 +87,6 @@ export default function Login() {
         {apiActive && (
           <GoogleSignInButton onCredential={async (payload) => {
             await signInWithApi({ ...payload, watchRegion }, "google");
-            navigate(returnTo, { replace: true });
           }} />
         )}
 

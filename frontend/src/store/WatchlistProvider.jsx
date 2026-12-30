@@ -27,29 +27,21 @@ export default function WatchlistProvider({ children }) {
   const items = apiMode ? (token && remote?.token === token ? remote.items : []) : localItems;
   const synced = !token || remote?.token === token;
 
-  const reload = useCallback(async () => {
-    if (!token) return;
-    const data = await apiFetch("/watchlist");
-    setRemote({ token, items: data.items.map(toEntry) });
-  }, [token]);
-
+  const [revision, setRevision] = useState(0);
+  const reload = useCallback(() => {
+    setRemote(null);
+    setRevision(n => n + 1);
+  }, []);
   useEffect(() => {
     if (!token) return;
-
-    let cancelled = false;
-    (async () => {
-      try {
-        const data = await apiFetch("/watchlist");
-        if (!cancelled) setRemote({ token, items: data.items.map(toEntry) });
-      } catch {
-        if (!cancelled) setRemote({ token, items: [] });
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [token]);
+    const controller = new AbortController();
+    apiFetch("/watchlist", { signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) setRemote({ token, items: data.items.map(toEntry) });
+    }).catch(() => {
+      if (!controller.signal.aborted) setRemote({ token, items: [], error: true });
+    });
+    return () => controller.abort();
+  }, [token, revision]);
 
   const has = (id) => items.some((item) => item.id === id);
 
@@ -85,12 +77,15 @@ export default function WatchlistProvider({ children }) {
     if (unique.length === 0) return;
     if (apiMode) {
       if (!token) return;
-      if (unique.length === 1) {
-        await apiFetch(`/watchlist/${unique[0]}`, { method: "DELETE" });
-      } else {
-        await apiFetch("/watchlist/bulk", { method: "DELETE", body: { tmdbIds: unique } });
+      for (let i = 0; i < unique.length; i += 100) {
+        const chunk = unique.slice(i, i + 100);
+        if (chunk.length === 1) await remove(chunk[0]);
+        else {
+          await apiFetch("/watchlist/bulk", { method: "DELETE", body: { tmdbIds: chunk } });
+          setRemote(current => current?.token === token
+            ? { token, items: current.items.filter(item => !chunk.includes(item.id)) } : current);
+        }
       }
-      await reload();
       return;
     }
     setItems((current) => current.filter((item) => !unique.includes(item.id)));
@@ -103,7 +98,7 @@ export default function WatchlistProvider({ children }) {
   };
 
   return (
-    <WatchlistContext.Provider value={{ items, has, add, remove, removeMany, toggle, clear, synced }}>
+    <WatchlistContext.Provider value={{ items, has, add, remove, removeMany, toggle, clear, synced, reload, loadError: Boolean(token && synced && remote?.error) }}>
       {children}
     </WatchlistContext.Provider>
   );

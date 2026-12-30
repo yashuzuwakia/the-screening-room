@@ -44,12 +44,26 @@ export async function ensureMoviesSynced(tmdbIds) {
 
 export async function enrichMoviesFromDb(movies) {
   const ids = movies.map((m) => m.tmdbId ?? m.id);
-  await ensureMoviesSynced(ids);
+  if (!ids.length) return [];
   const rows = await prisma.movie.findMany({ where: { tmdbId: { in: ids } } });
   const byTmdb = Object.fromEntries(rows.map((r) => [r.tmdbId, r]));
+  // List results already include the poster, synopsis and genres. Fetch full
+  // details only when a movie is opened, preserving the existing rating rows.
+  const missing = movies.filter(m => !byTmdb[m.id]);
+  if (missing.length) {
+    await prisma.movie.createMany({skipDuplicates:true, data:missing.map(m=>({
+      tmdbId:m.id, title:m.title, overview:m.overview ?? "", genreIds:m.genreIds ?? [],
+      posterPath:m.posterUrl?.replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+/, "") ?? null,
+      backdropPath:m.backdropUrl?.replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+/, "") ?? null,
+      voteAverage:m.rating, voteCount:m.voteCount, popularity:m.popularity,
+      runtime:m.runtime, releaseDate:m.releaseDate, syncedAt:new Date(0)
+    }))});
+  }
   return movies.map((m) => {
     const row = byTmdb[m.tmdbId ?? m.id];
-    const base = row ? fromDbMovie(row) : m;
+    const base = row && Date.now()-row.syncedAt.getTime() <= STALE_MS
+      ? fromDbMovie(row)
+      : {...m, runtime:m.runtime ?? row?.runtime, communityRating:row?.communityAvg, communityCount:row?.communityCount};
     if (m.platformFilterRelaxed) return { ...base, platformFilterRelaxed: true };
     if (m.pinnedRank != null) return { ...base, pinnedRank: m.pinnedRank };
     return base;
@@ -57,13 +71,13 @@ export async function enrichMoviesFromDb(movies) {
 }
 
 export async function getMovieDetails(tmdbId, watchRegion) {
-  const row = await prisma.movie.findUnique({ where: { tmdbId } });
-  const stale = !row || Date.now() - row.syncedAt.getTime() > STALE_MS;
-  const dbRow = stale ? await upsertMovieFromTmdb(tmdbId) : row;
-
-  const data = await tmdbFetch(`/movie/${tmdbId}`, {
-    append_to_response: "credits,videos,watch/providers,recommendations",
-  });
+  const [row, data] = await Promise.all([
+    prisma.movie.findUnique({ where: { tmdbId } }),
+    tmdbFetch(`/movie/${tmdbId}`, { append_to_response: "credits,videos,watch/providers,recommendations" }),
+  ]);
+  const fields = toDbMovieFields(data);
+  const dbRow = !row || !row.runtime || Date.now() - row.syncedAt.getTime() > STALE_MS
+    ? await prisma.movie.upsert({where:{tmdbId},create:fields,update:fields}) : row;
 
   const trailer =
     data.videos?.results?.find((v) => v.site === "YouTube" && v.type === "Trailer") ??
