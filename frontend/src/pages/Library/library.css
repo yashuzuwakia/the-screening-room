@@ -29,6 +29,8 @@
 .lib-preview { max-height:8rem; overflow:auto; }
 .lib-undo { position:fixed; bottom:calc(6rem + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(92%,450px); z-index:90; justify-content:space-between; box-shadow:0 14px 35px #0008; }
 @media(max-width:560px) {
+  .library nav { flex-wrap:wrap; gap:0 12px; }
+  .library nav a { font-size:clamp(.73rem,3.45vw,.9rem); }
   .library select { flex:1 1 42%; }
   .library nav { font-size:.9rem; }
   .library .film-grid { gap:1.4rem .75rem; }

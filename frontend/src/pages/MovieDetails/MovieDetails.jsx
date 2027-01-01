@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, Clock, Film, Play, Star, UserRound } from "lucide-
 import Poster from "../../components/movie/Poster";
 import MovieGrid from "../../components/movie/MovieGrid";
 import WatchlistButton from "../../components/movie/WatchlistButton";
+import { Link as PlaylistLink } from "react-router-dom";
 import EmptyState from "../../components/common/EmptyState";
 import PageLoader from "../../components/common/PageLoader";
 import { useMovieDetails } from "../../hooks/useMovies";
@@ -130,6 +131,7 @@ export default function MovieDetails() {
                   </a>
                 )}
                 <WatchlistButton key={movie.id} movie={movie} />
+                <PlaylistLink className="btn btn--secondary" to={"/library/playlists?add="+movie.id}>Add to playlist</PlaylistLink>
               </div>
 
               {(movie.providers ?? []).length > 0 && (

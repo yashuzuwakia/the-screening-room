@@ -1,4 +1,5 @@
 import libraryRoutes from "./routes/library.js";
+import playlists from "./routes/playlists.js";
 import express from "express";
 import { optionalAuth } from "./middleware/auth.js";
 import { describeMovie } from "./services/plotSearch.js";
@@ -38,7 +39,8 @@ export function createApp() {
     }),
   );
   if (process.env.RENDER === "true") app.set("trust proxy", 1);
-  app.use(morgan("dev"));
+  // Keep unlisted playlist links out of application access logs.
+  app.use(morgan("dev", { skip: req => req.path.startsWith("/api/playlists/") }));
   app.use(express.json({ limit: "8mb" }));
 
   app.get("/api/health", (req, res) => {
@@ -67,6 +69,7 @@ export function createApp() {
   app.post("/api/describe", optionalAuth, describeMovie);
   app.use("/api/watchlist", watchlistRoutes);
   app.use("/api/library", libraryRoutes);
+  app.use("/api/playlists", playlists);
   app.use("/api/seen", seenRoutes);
   app.use("/api/recommendations", recommendationRoutes);
   app.use("/api/community", communityRoutes);

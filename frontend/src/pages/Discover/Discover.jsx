@@ -295,6 +295,7 @@ export default function Discover() {
           />
         )}
 
+        <Link className="btn btn--secondary" to="/playlists">Explore public playlists →</Link>
         <div className="discover__cta">
           <div>
             <h2 className="discover__cta-title">Can't decide? Let us choose for you.</h2>

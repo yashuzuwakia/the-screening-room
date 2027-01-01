@@ -6,6 +6,16 @@ import { hasReview } from "./watchHistory.js";
 export async function prepareLibrary() {
   await prisma.$transaction(async db => {
     await db.$executeRaw`CREATE SCHEMA IF NOT EXISTS library_private`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.playlists (
+      id uuid PRIMARY KEY, owner_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+      visibility text NOT NULL CHECK (visibility IN ('private','unlisted','public')),
+      content jsonb NOT NULL, revision integer NOT NULL DEFAULT 1,
+      updated timestamptz NOT NULL DEFAULT now())`;
+    await db.$executeRaw`CREATE INDEX IF NOT EXISTS playlists_owner ON library_private.playlists(owner_id)`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.bookmarks (
+      playlist uuid REFERENCES library_private.playlists(id) ON DELETE CASCADE,
+      viewer text REFERENCES public.users(id) ON DELETE CASCADE,
+      PRIMARY KEY(playlist,viewer))`;
     await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.lists (
       token uuid PRIMARY KEY, owner_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
       name text NOT NULL, movies jsonb NOT NULL, created timestamptz NOT NULL DEFAULT now())`;
