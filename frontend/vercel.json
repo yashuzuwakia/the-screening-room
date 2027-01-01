@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node scripts/catalog.mjs && npm run build",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://the-screening-room-api.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }

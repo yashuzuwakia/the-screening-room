@@ -26,7 +26,7 @@ export async function apiFetch(path, { method = "GET", body, auth = true, signal
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
+  const request = () => fetch(`${API_BASE}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -34,6 +34,21 @@ export async function apiFetch(path, { method = "GET", body, auth = true, signal
     signal,
   });
 
+  // A sleeping instance may outlast the proxy timeout. Never replay a mutation.
+  const retryable = method === "GET" && /^\/(health|auth\/me|watchlist|movies\/(trending|discover))(\?|$)/.test(path);
+  let response;
+  try {
+    response = await request();
+  } catch (error) {
+    if (!retryable || signal?.aborted || error.name === "AbortError") throw error;
+  }
+  if (retryable && (!response || [502,503,504].includes(response.status))) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (auth && (headers.Authorization ?? "") !== (getAuthToken() ? "Bearer " + getAuthToken() : "")) {
+      throw new DOMException("Session changed", "AbortError");
+    }
+    response = await request();
+  }
   if (response.status === 204) return null;
 
   const data = await response.json().catch(() => {

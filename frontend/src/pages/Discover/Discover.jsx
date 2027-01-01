@@ -95,7 +95,7 @@ export default function Discover() {
   const scope =
     activeTab.scope === "regional" || activeTab.genreId != null ? "regional" : "global";
   const canCurate = canCurateDiscoverTab(activeTab, { isAdmin });
-  const { data, isLoading, error } = useMovieList(activeTab.genreId, scope, listEpoch);
+  const { data, isLoading, error, preview } = useMovieList(activeTab.genreId, scope, listEpoch);
   const compare = SORTS[sortKey].compare;
   const orderKey = JSON.stringify([activeTab.id, watchRegion, sortKey]);
   const featuredOrderIds = featuredOrder?.key === orderKey ? featuredOrder.ids : null;
@@ -190,7 +190,7 @@ export default function Discover() {
           <p className="text-muted">
             {isLoading
               ? "Loading picks…"
-              : activeTab.genreId || activeTab.scope === "regional"
+              : preview ? `${movies.length} saved picks · waiting for live movies` : activeTab.genreId || activeTab.scope === "regional"
                 ? `${movies.length} picks for ${watchRegionMeta.label} ${watchRegionMeta.flag}`
                 : `${movies.length} worldwide picks · change country to browse ${watchRegionMeta.flag} titles in other tabs`}
           </p>

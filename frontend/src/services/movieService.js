@@ -24,12 +24,13 @@ async function withFallback(remote, local) {
 
 const withPosters = (results) => results.filter((m) => m.poster_path).map(normalizeMovie);
 
-async function preferApi(apiCall, clientFallback) {
+async function preferApi(apiCall, clientFallback, previewRegion) {
   if (!isApiMode()) return clientFallback();
   try {
     return await apiCall();
   } catch (error) {
     if (error.name === "AbortError") throw error;
+    if (previewRegion && (savedPicks(previewRegion) || ["global","IN","US"].includes(previewRegion))) throw error;
     console.warn("[movieService] API unavailable, using TMDB in the browser.", error);
     return clientFallback();
   }
@@ -92,16 +93,25 @@ function globalPopularFromClient() {
 }
 
 const lists = new Map();
+export function savedPicks(region) {
+  const path = "/movies/trending?" + (region === "global" ? "scope=global" : "region="+region);
+  try {
+    const cached = JSON.parse(localStorage.getItem("popular:"+path));
+    if (cached?.expires > Date.now()-86400000 && Array.isArray(cached.movies) && cached.movies.length) return cached.movies;
+  } catch { /* Optional cache. */ }
+  return null;
+}
+
 function popularList(path) {
   const key = "popular:" + path;
   try {
-    const cached = JSON.parse(sessionStorage.getItem(key));
+    const cached = JSON.parse(localStorage.getItem(key));
     if (cached?.expires > Date.now() && Array.isArray(cached.movies)) return Promise.resolve(cached.movies);
   } catch { /* Private browsing may block storage. */ }
   if (lists.has(path)) return lists.get(path);
   const request = apiFetch(path, { auth:false }).then(({movies}) => {
     try {
-      if (movies.length) sessionStorage.setItem(key, JSON.stringify({movies, expires:Date.now()+120000}));
+      if (movies.length) localStorage.setItem(key, JSON.stringify({movies, expires:Date.now()+120000}));
     } catch { /* Storage is optional. */ }
     return movies;
   }).finally(()=>lists.delete(path));
@@ -114,6 +124,7 @@ export function getGlobalPopularMovies() {
   return preferApi(
     () => popularList("/movies/trending?scope=global"),
     () => globalPopularFromClient(),
+    "global",
   );
 }
 
@@ -127,6 +138,7 @@ export function getTrendingMovies(region) {
         () => trendingFromClient(region),
         () => [...fallbackMovies].sort(byPopularity),
       ),
+    code,
   );
 }
 

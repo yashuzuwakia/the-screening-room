@@ -14,13 +14,13 @@ import "./Home.css";
 
 export default function Home() {
   const { watchRegionMeta } = useProfile();
-  const { data: globalPopular, isLoading: globalLoading } = useTrendingMovies();
-  const { data: regionalPopular, isLoading: regionalLoading } = useRegionalPopularMovies();
+  const { data: globalPopular, isLoading: globalLoading, preview: globalPreview } = useTrendingMovies();
+  const { data: regionalPopular, isLoading: regionalLoading, preview: regionalPreview } = useRegionalPopularMovies();
   const collageItems =
     globalPopular?.length >= 4
       ? globalPopular.slice(0, 4).map((m) => ({
           key: m.id,
-          src: m.backdropUrl ?? m.posterUrl,
+          src: (m.backdropUrl ?? m.posterUrl)?.replace("/w1280/", "/w780/"),
         }))
       : HERO_COLLAGE.map((src, i) => ({ key: `fallback-${i}`, src }));
 
@@ -38,16 +38,16 @@ export default function Home() {
         <div className="hero__glow" aria-hidden="true" />
 
         <div className="container hero__content">
-          <motion.span className="eyebrow hero__eyebrow" {...fadeUp(0.1)}>
+          <motion.span className="eyebrow hero__eyebrow" {...fadeUp(0)}>
             <WandSparkles size={14} /> Personal picks in under 60 seconds
           </motion.span>
-          <motion.h1 className="hero__title" {...fadeUp(0.2)}>
+          <motion.h1 className="hero__title" {...fadeUp(0)}>
             What should we <span className="hero__highlight">watch tonight?</span>
           </motion.h1>
-          <motion.p className="hero__subtitle" {...fadeUp(0.35)}>
+          <motion.p className="hero__subtitle" {...fadeUp(0)}>
             Describe a scene you remember, or answer four quick questions to find a movie for tonight.
           </motion.p>
-          <motion.div className="hero__actions" {...fadeUp(0.5)}>
+          <motion.div className="hero__actions" {...fadeUp(0)}>
             <Link to="/search?mode=describe" className="btn btn--primary btn--lg">
               <Sparkles size={18} /> Describe a movie
             </Link>
@@ -56,7 +56,7 @@ export default function Home() {
             </Link>
           </motion.div>
 
-          <motion.div className="hero__moods" {...fadeUp(0.65)}>
+          <motion.div className="hero__moods" {...fadeUp(0)}>
             <span className="hero__moods-label">Or start with a mood:</span>
             <div className="hero__mood-list">
               {MOODS.slice(0, 6).map((mood) => (
@@ -95,7 +95,7 @@ export default function Home() {
         <div className="home__row-head home__row-head--trending">
           <div>
             <span className="eyebrow">For everyone</span>
-            <h2 className="section-title">Popular right now</h2>
+            <h2 className="section-title">{globalPreview ? "Popular picks · Saved list" : "Popular right now"}</h2>
             <p className="text-muted home__region-hint">
               Same list for everyone — great when you want what&apos;s buzzing worldwide.
             </p>
@@ -114,7 +114,7 @@ export default function Home() {
           <div>
             <span className="eyebrow">Where you watch</span>
             <h2 className="section-title">
-              Popular in {watchRegionMeta.label} {watchRegionMeta.flag}
+              {regionalPreview ? "Saved picks in" : "Popular in"} {watchRegionMeta.label} {watchRegionMeta.flag}
             </h2>
             <p className="text-muted home__region-hint">
               Based on the country on your account. Change it on <Link to="/discover">Discover</Link>.

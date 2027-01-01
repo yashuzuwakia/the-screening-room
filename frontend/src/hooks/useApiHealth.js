@@ -27,6 +27,9 @@ export function useApiHealth() {
     if (!enabled) return;
 
     let cancelled = false;
+    const slow = setTimeout(() => {
+      if (!cancelled) setState({checked:false, ok:false, slow:true});
+    }, 4000);
     pingApi()
       .then((ok) => {
         if (!cancelled) setState({ checked: true, ok, error: null });
@@ -35,9 +38,10 @@ export function useApiHealth() {
         if (!cancelled) {
           setState({ checked: true, ok: false, error: err.message ?? "Cannot reach API" });
         }
-      });
-
+      })
+      .finally(() => clearTimeout(slow));
     return () => {
+      clearTimeout(slow);
       cancelled = true;
     };
   }, [enabled]);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAsync } from "./useAsync";
 import {
+  savedPicks,
   getGlobalPopularMovies,
   getMovieDetails,
   getMoviesByGenre,
@@ -10,17 +11,42 @@ import {
 } from "../services/movieService";
 import { useProfile } from "./useProfile";
 
+// Public preview loads independently of the live service and never crosses regions.
+function usePopularPreview(fetcher, region, revision = 0) {
+  const result = useAsync(fetcher, revision);
+  const [preview, setPreview] = useState(null);
+  useEffect(() => {
+    if (!region) return;
+    const controller = new AbortController();
+    const cached = savedPicks(region);
+    async function readPreview() {
+      if (cached) return cached;
+      if (!["global","IN","US"].includes(region)) return null;
+      const response = await fetch("/picks-"+region+".json", { signal:controller.signal });
+      return response.ok ? response.json() : null;
+    }
+    readPreview().then(movies => {
+      if (!controller.signal.aborted && Array.isArray(movies) && movies.length) setPreview({region,movies});
+    }).catch(() => { /* Live feed still runs independently. */ });
+    return () => controller.abort();
+  }, [region]);
+  if (region && preview?.region === region && (result.isLoading || result.error)) {
+    return { data:preview.movies, isLoading:false, error:null, preview:true };
+  }
+  return result;
+}
+
 /** Worldwide popular — unchanged when country changes. */
 export function useTrendingMovies() {
   const fetcher = useCallback(() => getGlobalPopularMovies(), []);
-  return useAsync(fetcher);
+  return usePopularPreview(fetcher, "global");
 }
 
 /** Popular in the user's selected country. */
 export function useRegionalPopularMovies() {
   const { watchRegion } = useProfile();
   const fetcher = useCallback(() => getTrendingMovies(watchRegion), [watchRegion]);
-  return useAsync(fetcher);
+  return usePopularPreview(fetcher, watchRegion);
 }
 
 /**
@@ -34,7 +60,7 @@ export function useMovieList(genreId, scope = "global", reloadEpoch = 0) {
     if (scope === "regional") return getTrendingMovies(watchRegion);
     return getGlobalPopularMovies();
   }, [genreId, scope, watchRegion]);
-  return useAsync(fetcher, reloadEpoch);
+  return usePopularPreview(fetcher, genreId != null ? null : scope === "regional" ? watchRegion : "global", reloadEpoch);
 }
 
 export function useMovieSearch(query, options = {}) {
