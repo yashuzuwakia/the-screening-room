@@ -128,6 +128,12 @@ The app manages its own accounts in `public.users`. Supabase Authentication has 
 
 ### Make a user an admin
 
+**From the website** — Sign in as an existing admin and open **Profile → Open dashboard → Users**. Search for the full email, check the account and choose **Make admin**. Confirm the email in the prompt. To revoke access, choose **Remove admin**. You cannot change your own role. Ask the affected person to refresh their profile or sign in again.
+
+Use the database instructions below for the first admin or to recover access.
+
+**Live website shortcut** — Open the [Supabase SQL Editor](https://supabase.com/dashboard/project/_/sql/new) and select the project used by Render. If you see the organization page, open the project first. Choose **SQL Editor → New query** in the project sidebar. With [Explorer preview](https://supabase.com/blog/explorer-and-notebooks-investigations-your-team-can-rerun) enabled, choose **Explorer** and the Postgres database instead. Use the lookup and grant statements below, one at a time, clicking **Run** for each. This works without editing a table cell. If the editor is missing or read-only, ask the Supabase project owner to run the grant.
+
 The person needs a verified account in the target database. Give this role only to someone you trust with Discover curation, Spotlight publishing, comment moderation and account deletion. An app admin role grants no Supabase or Render dashboard access.
 
 1. Confirm the person's email and environment. In Prisma Studio, open **User** and check that `emailVerifiedAt` has a value.

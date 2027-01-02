@@ -12,7 +12,7 @@ const postSelect = {
   createdAt: true,
   user: { select: { id: true, displayName: true } },
   movie: { select: { tmdbId: true, title: true, posterPath: true } },
-  _count: { select: { replies: true, likes: true } },
+  _count: { select: { replies: { where: { deletedAt: null } }, likes: true } },
 };
 
 function autoTitleFromBody(body) {

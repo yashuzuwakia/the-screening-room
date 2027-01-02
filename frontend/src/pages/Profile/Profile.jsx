@@ -124,16 +124,16 @@ export default function Profile() {
           <div className="profile__admin-body">
             <span className="eyebrow">Admin</span>
             <h2 id="profile-admin-heading" className="profile__admin-title">
-              Discover curation
+              Admin dashboard
             </h2>
             <p className="profile__admin-desc text-muted">
-              Drag to reorder on Discover, or search TMDB to hide titles from a country or genre tab.
+              Manage user roles, moderate discussions and curate Discover.
             </p>
             <div className="profile__admin-actions">
-              <Link to="/discover" className="btn btn--secondary btn--sm">
-                <LayoutList size={15} /> Open Discover
+              <Link to="/admin" className="btn btn--primary btn--sm">
+                <LayoutList size={15} /> Open dashboard
               </Link>
-              <Link to="/admin/discover" className="btn btn--primary btn--sm">
+              <Link to="/admin/discover" className="btn btn--secondary btn--sm">
                 <Search size={15} /> Search &amp; hide titles
               </Link>
             </div>

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import dashboard from "./dashboard.js";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { requireAdmin } from "../middleware/requireAdmin.js";
@@ -29,6 +30,7 @@ router.use((req, res, next) => {
 });
 
 router.use(requireAuth, requireAdmin);
+router.use("/dashboard", dashboard);
 
 const deletionSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(120),
