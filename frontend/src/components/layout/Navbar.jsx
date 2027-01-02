@@ -47,23 +47,23 @@ export default function Navbar() {
         </nav>
 
         <div className="navbar__search navbar__search--desktop">
-          <MovieSearchBar id="navbar-search" placeholder="Search movies…" showSuggestions />
-          <Link className="navbar__describe" to="/search?mode=describe" aria-label="Describe a movie" title="Describe a movie with AI">
+          <MovieSearchBar id="navbar-search" placeholder="Search movies & series…" showSuggestions />
+          <Link className="navbar__describe" to="/search?mode=describe" aria-label="Describe a movie or series" title="Describe a movie or series with AI">
             <Sparkles size={18} />
           </Link>
         </div>
 
-        <Link to="/search" className="navbar__search-btn" aria-label="Search movies">
+        <Link to="/search" className="navbar__search-btn" aria-label="Search movies & series">
           <Search size={20} aria-hidden />
         </Link>
 
         <div className="navbar__actions">
-          <Link className="navbar__describe navbar__describe--mobile" to="/search?mode=describe" aria-label="Describe a movie">
+          <Link className="navbar__describe navbar__describe--mobile" to="/search?mode=describe" aria-label="Describe a movie or series">
             <Sparkles size={20} />
           </Link>
-          <Link to="/find" aria-label="Find my movie" className="btn btn--primary btn--sm navbar__cta">
+          <Link to="/find" aria-label="Find a match" className="btn btn--primary btn--sm navbar__cta">
             <WandSparkles size={16} aria-hidden />
-            <span className="navbar__cta-text">Find my movie</span>
+            <span className="navbar__cta-text">Find a match</span>
           </Link>
         </div>
       </div>

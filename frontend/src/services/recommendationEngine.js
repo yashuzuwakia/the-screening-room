@@ -1,4 +1,5 @@
 // Pure scoring logic: no network access, so it can be reused on the server or in tests.
+import { isSeries } from "../utils/media";
 import { getMood } from "../constants/moods";
 import { communityVerdictForMovie } from "../constants/verdicts.js";
 import { getRuntimeOption } from "../constants/runtimes";
@@ -117,7 +118,7 @@ export function explainMatch(movie, prefs, details) {
   }
 
   if (runtime && maxMinutes && runtime <= maxMinutes) {
-    sentences.push(`At ${formatRuntime(runtime)}, it fits within your time limit.`);
+    sentences.push(`At ${formatRuntime(runtime)}${isSeries(movie.id) ? " per episode" : ""}, it fits within your time limit.`);
   }
 
   const selectedPlatforms = prefs.platforms.map(getPlatform).filter((p) => p?.providerIds.length);

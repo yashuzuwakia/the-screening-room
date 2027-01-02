@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import { prisma } from "../lib/prisma.js";
 import { tmdbFetch } from "../lib/tmdb.js";
+import { titlePath } from "../utils/media.js";
 import { watchHistory } from "../services/watchHistory.js";
 import { changeHistory, conflict, snapshot, undoRemoval } from "../services/library.js";
 
@@ -60,7 +61,7 @@ router.get("/origins", async (req,res) => {
   const missing = ids.filter(key => !cached.has(key));
   const batch = missing.slice(0,8);
   const updates = await Promise.allSettled(batch.map(async key => {
-    const movie = await tmdbFetch("/movie/" + key);
+    const movie = await tmdbFetch(titlePath(key));
     return { id:key, language:movie.original_language, countries:movie.origin_country ?? [] };
   }));
   const records = updates.filter(r => r.status === "fulfilled").map(r => r.value);

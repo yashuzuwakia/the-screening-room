@@ -4,9 +4,12 @@ import { setTimeout as pause } from "node:timers/promises";
 import { tmdbFetch } from "./lib/tmdb.js";
 import { toDbMovieFields } from "./utils/movieDto.js";
 import { budget, discoveryPage } from "./indexBudget.js";
+import { isSeries, seriesTitle, titlePath } from "./utils/media.js";
 
-async function discover(params) {
-  const { results } = await tmdbFetch("/discover/movie", params);
+// Share the existing daily embedding budget between films and series.
+async function discover(params, tv = false) {
+  const page = await tmdbFetch(tv ? "/discover/tv" : "/discover/movie", params);
+  const results = tv ? page.results.map(seriesTitle) : page.results;
   const ids = [];
   for (const movie of results) {
     if (!movie.overview || movie.adult) continue;
@@ -41,7 +44,9 @@ async function indexBatch() {
       INSERT INTO movie_search.schedule(job) VALUES ('catalog')
       ON CONFLICT(job) DO UPDATE SET batch=movie_search.schedule.batch+1 RETURNING batch`;
     const params = discoveryPage(cursor.batch);
-    const ids = await discover({ ...params, sort_by:"vote_count.desc", "primary_release_date.lte":day(0) });
+    const tv = cursor.batch % 3 === 0;
+    const dateField = tv ? "first_air_date.lte" : "primary_release_date.lte";
+    const ids = await discover({ ...params, sort_by: "vote_count.desc", [dateField]: day(0) }, tv);
     if (params.with_origin_country === "IN") regional.push(...ids);
   }
   const rows = await prisma.$queryRaw`
@@ -53,13 +58,15 @@ async function indexBatch() {
       m.popularity DESC NULLS LAST LIMIT ${limit}`;
   let count = 0;
   for (const row of rows) {
-    const film = await tmdbFetch("/movie/" + row.tmdb_id, { append_to_response: "keywords,credits" })
+    const raw = await tmdbFetch(titlePath(row.tmdb_id), { append_to_response: "keywords,credits" })
       .catch(error => { if (error.status !== 404) throw error; });
-    if (!film?.overview || film.adult) continue;
+    if (!raw?.overview || raw.adult) continue;
+    const tv = isSeries(row.tmdb_id);
+    const film = tv ? seriesTitle(raw) : raw;
     const names = items => items?.map(item => item.name).join(", ") ?? "";
     const source = [
-      "Film: " + film.title, film.original_title, film.release_date, film.original_language,
-      names(film.production_countries), names(film.genres), names(film.keywords?.keywords?.slice(0,16)),
+      (tv ? "Series: " : "Film: ") + film.title, film.original_title, film.release_date, film.original_language,
+      names(film.production_countries), names(film.genres), names((film.keywords?.keywords ?? film.keywords?.results)?.slice(0,16)),
       "Director: " + names(film.credits?.crew?.filter(person => person.job === "Director")),
       "Cast: " + names(film.credits?.cast?.slice(0,5)), film.overview,
     ].filter(Boolean).join("\n");

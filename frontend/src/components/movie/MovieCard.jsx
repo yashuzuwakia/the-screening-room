@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Play, Star } from "lucide-react";
 import Poster from "./Poster";
+import { isSeries } from "../../utils/media";
 import WatchlistButton from "./WatchlistButton";
 import { getGenreName } from "../../constants/genres";
 import { staggerIn } from "../../constants/motion";
@@ -62,7 +63,7 @@ export default function MovieCard({
         <div className="movie-card__meta">
           <h3 className="movie-card__title">{movie.title}</h3>
           <div className="movie-card__sub">
-            <span className="movie-card__info">{[movie.year, genre].filter(Boolean).join(" · ")}</span>
+            <span className="movie-card__info">{[isSeries(movie.id) ? "Series" : genre, movie.year].filter(Boolean).join(" · ")}</span>
             <span className="movie-card__ratings">
               {movie.rating && (
                 <span className="movie-card__rating" title="TMDB score">

@@ -210,8 +210,9 @@ export default function RecommendationFlow() {
             aria-labelledby={`step-${step.id}`}
           >
             <header className="flow__header">
+              {step.id === "runtime" && <p className="text-muted">For series, choose how long you have for one episode.</p>}
               <Link className="btn btn--ghost btn--sm" to="/search?mode=describe">
-                <Sparkles size={16} /> Prefer to describe a movie? <ArrowRight size={15} />
+                <Sparkles size={16} /> Describe a movie or series <ArrowRight size={15} />
               </Link>
               <p className="eyebrow">
                 Question {stepIndex + 1} of {STEPS.length}

@@ -1,4 +1,5 @@
 import { tmdbFetch, isTmdbConfigured } from "./tmdbClient";
+import { isSeries, searchTitles, seriesTitle, titlePath } from "../utils/media";
 import { normalizeMovie, normalizeMovieDetails } from "./normalize";
 import { fallbackMovies } from "../data/fallbackMovies";
 import { apiFetch, isApiMode } from "./apiClient.js";
@@ -189,7 +190,7 @@ async function searchFromClient(query, options = {}) {
 
   return withFallback(
     async () => {
-      const data = await tmdbFetch("/search/movie", tmdbParams, { signal: options.signal });
+      const data = await searchTitles(tmdbFetch, tmdbParams, { signal: options.signal });
       const raw = withPosters(data.results ?? []);
       const movies = applySearchOptions(raw, q, options);
       return {
@@ -213,7 +214,7 @@ async function suggestFromClient(query, limit = 8, signal) {
   if (q.length < 2) return { suggestions: [], query: q };
   return withFallback(
     async () => {
-      const data = await tmdbFetch("/search/movie", { query: q, page: 1, include_adult: false }, { signal });
+      const data = await searchTitles(tmdbFetch, { query: q, page: 1, include_adult: false }, { signal });
       const suggestions = rankSearchResults(withPosters(data.results ?? []), q).slice(0, limit);
       return { suggestions, query: q };
     },
@@ -306,10 +307,10 @@ function detailsFromClient(id, watchRegion) {
     return details;
   };
   return withFallback(async () => {
-    const data = await tmdbFetch(`/movie/${id}`, {
+    const data = await tmdbFetch(titlePath(id), {
       append_to_response: "credits,videos,watch/providers,recommendations",
     });
-    return normalizeMovieDetails(data, watchRegion);
+    return normalizeMovieDetails(isSeries(id) ? seriesTitle(data) : data, watchRegion);
   }, local);
 }
 

@@ -1,4 +1,5 @@
 import { config } from "../config.js";
+import { discoverTitles } from "../utils/media.js";
 import { tmdbFetch } from "../lib/tmdb.js";
 import { fromTmdbListItem } from "../utils/movieDto.js";
 import { getMood } from "../constants/moods.js";
@@ -21,7 +22,7 @@ function isoDaysAgo(days) {
 }
 
 async function discoverPages(params, pageNumbers = CANDIDATE_PAGES) {
-  const pages = await Promise.all(pageNumbers.map((page) => tmdbFetch("/discover/movie", { ...params, page })));
+  const pages = await Promise.all(pageNumbers.map(page => discoverTitles(tmdbFetch, params, page)));
   const seen = new Set();
   return pages
     .flatMap((page) => page.results)

@@ -17,6 +17,7 @@ import CommunityRating from "../../components/movie/CommunityRating";
 import VerdictBadge from "../../components/movie/VerdictBadge";
 import MovieDiscussion from "../../components/movie/MovieDiscussion";
 import MovieSeries from "./MovieSeries";
+import { isSeries } from "../../utils/media";
 import MovieDiscoverAdmin from "../../components/discover/MovieDiscoverAdmin";
 import { providerWatchUrl } from "../../utils/streamingLinks.js";
 import "./MovieDetails.css";
@@ -83,6 +84,7 @@ export default function MovieDetails() {
               {movie.tagline && <p className="details__tagline">“{movie.tagline}”</p>}
 
               <div className="details__meta">
+                {isSeries(movie.id) && <span>Series{movie.seasons ? ` · ${movie.seasons} season${movie.seasons === 1 ? "" : "s"}` : ""}</span>}
                 {movie.rating && (
                   <span className="details__rating">
                     <Star size={20} fill="currentColor" />
@@ -101,14 +103,14 @@ export default function MovieDetails() {
                 )}
                 {movie.runtime && (
                   <span className="details__meta-item">
-                    <Clock size={16} /> {formatRuntime(movie.runtime)}
+                    <Clock size={16} /> {formatRuntime(movie.runtime)}{isSeries(movie.id) && " / episode"}
                   </span>
                 )}
               </div>
 
               {movie.overview && <p className="details__overview">{movie.overview}</p>}
 
-              <MovieDiscoverAdmin movie={movie} />
+              {!isSeries(movie.id) && <MovieDiscoverAdmin movie={movie} />}
 
               <CommunityRating
                 key={movie.id}
@@ -119,6 +121,7 @@ export default function MovieDetails() {
                 onCommunityChange={(stats) => setCrowdOverride({ movieId: movie.id, ...stats })}
               />
 
+              {movie.creator && <p className="details__director">Created by <strong>{movie.creator}</strong></p>}
               {movie.director && (
                 <p className="details__director">
                   Directed by <strong>{movie.director}</strong>

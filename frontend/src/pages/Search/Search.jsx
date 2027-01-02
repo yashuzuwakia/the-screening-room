@@ -63,7 +63,7 @@ export default function Search() {
     <div className="page search">
       <nav className="container search-modes" aria-label="Search method">
         <Link aria-current={!describe ? "page" : undefined} to={`/search?${titleParams}`}>Search by title</Link>
-        <Link aria-current={describe ? "page" : undefined} to={`/search?${titleParams}&mode=describe`}>Describe a movie</Link>
+        <Link aria-current={describe ? "page" : undefined} to={`/search?${titleParams}&mode=describe`}>Search by plot</Link>
       </nav>
       {describe ? <PlotSearch /> : <TitleSearch />}
     </div>
@@ -136,7 +136,7 @@ function TitleSearch() {
     <div>
       <div className="container search__header">
         <span className="eyebrow">Find a title</span>
-        <h1 className="search__title">Search movies</h1>
+        <h1 className="search__title">Search movies and series</h1>
         <p className="text-muted search__lede">
           Smart matching on titles, filters by year and rating, and quick picks as you type in the header.
         </p>

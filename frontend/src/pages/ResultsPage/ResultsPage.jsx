@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Clock, Info, RotateCcw, SearchX, Sparkles, Star } from "lucide-react";
+import { isSeries } from "../../utils/media";
 import Poster from "../../components/movie/Poster";
 import VerdictBadge from "../../components/movie/VerdictBadge";
 import MovieGrid from "../../components/movie/MovieGrid";
@@ -65,7 +66,7 @@ function ResultsLoader() {
     const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
     return () => clearInterval(timer);
   }, []);
-  return <PageLoader label={`${seconds < 6 ? "Finding movies for your preferences" : "Still waiting for the movie service"} · ${seconds}s elapsed`} />;
+  return <PageLoader label={`${seconds < 6 ? "Finding movies and series" : "Still waiting for the movie service"} · ${seconds}s elapsed`} />;
 }
 
 function ResultsView({ search, prefs, resumeLast }) {
@@ -264,7 +265,7 @@ function ResultsView({ search, prefs, resumeLast }) {
           <RotateCcw size={16} /> Start over
         </Link>
         <p className="results__stats">
-          Scored <strong>{data.candidateCount}</strong> movies in{" "}
+          Scored <strong>{data.candidateCount}</strong> titles in{" "}
           <strong>{(data.elapsedMs / 1000).toFixed(1)}s</strong>
           {recentPrefsPickIds.length > 0 && (
             <span className="chip chip--neutral" title="Titles from an earlier run with the same preferences">
@@ -308,10 +309,11 @@ function ResultsView({ search, prefs, resumeLast }) {
                 </span>
               )}
               <VerdictBadge movie={movie} variant="inline" />
+              <span>{isSeries(movie.id) ? "Series" : "Movie"}</span>
               {movie.year && <span>{movie.year}</span>}
               {movie.runtime && (
                 <span className="match__meta-item">
-                  <Clock size={16} /> {formatRuntime(movie.runtime)}
+                  <Clock size={16} /> {formatRuntime(movie.runtime)}{isSeries(movie.id) && " / episode"}
                 </span>
               )}
             </div>
@@ -350,7 +352,7 @@ function ResultsView({ search, prefs, resumeLast }) {
             </div>
 
             <div className="match__actions">
-              <Link to={`/movie/${movie.id}`} className="btn btn--primary btn--lg"><Info size={18} /> View movie details</Link>
+              <Link to={`/movie/${movie.id}`} className="btn btn--primary btn--lg"><Info size={18} /> View details</Link>
               <WatchlistButton movie={movie} />
             </div>
             {notice}
@@ -409,8 +411,8 @@ export default function ResultsPage() {
       ) : (
         <EmptyState
           icon={Sparkles}
-          title="Let's find your movie first"
-          description="Answer four quick questions and we'll pick the perfect movie for tonight."
+          title="Let's find something to watch"
+          description="Answer four quick questions and we'll suggest movies and series."
         >
           <Link to="/find" className="btn btn--primary">
             Start matching

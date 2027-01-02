@@ -1,4 +1,11 @@
 import { config } from "../config.js";
+import { isSeries, searchTitles, seriesTitle, titlePath } from "../utils/media.js";
+
+// Convert catalog IDs before requesting details and restore app IDs before persistence.
+async function fetchTitle(id, append) {
+  const raw = await tmdbFetch(titlePath(id), { append_to_response: append });
+  return isSeries(id) ? seriesTitle(raw) : raw;
+}
 import { prisma } from "../lib/prisma.js";
 import { tmdbFetch, tmdbImage } from "../lib/tmdb.js";
 import { mapStreamingProviders } from "../utils/streamingLinks.js";
@@ -11,9 +18,7 @@ import { mergeCuratedDiscover } from "./curatedMovies.js";
 const STALE_MS = config.movieStaleDays * 24 * 60 * 60 * 1000;
 
 export async function upsertMovieFromTmdb(tmdbId) {
-  const data = await tmdbFetch(`/movie/${tmdbId}`, {
-    append_to_response: "credits,videos",
-  });
+  const data = await fetchTitle(tmdbId, "credits,videos");
 
   const fields = toDbMovieFields(data);
   return prisma.movie.upsert({
@@ -73,7 +78,7 @@ export async function enrichMoviesFromDb(movies) {
 export async function getMovieDetails(tmdbId, watchRegion) {
   const [row, data] = await Promise.all([
     prisma.movie.findUnique({ where: { tmdbId } }),
-    tmdbFetch(`/movie/${tmdbId}`, { append_to_response: "credits,videos,watch/providers,recommendations" }),
+    fetchTitle(tmdbId, "credits,videos,watch/providers,recommendations"),
   ]);
   const fields = toDbMovieFields(data);
   const dbRow = !row || !row.runtime || Date.now() - row.syncedAt.getTime() > STALE_MS
@@ -102,6 +107,8 @@ export async function getMovieDetails(tmdbId, watchRegion) {
     ...base,
     collectionId: data.belongs_to_collection?.id ?? null,
     tagline: data.tagline ?? "",
+    seasons: data.number_of_seasons,
+    creator: data.created_by?.map(person => person.name).join(", "),
     director: data.credits?.crew?.find((c) => c.job === "Director")?.name ?? null,
     cast: (data.credits?.cast ?? []).slice(0, 6).map((c) => ({
       id: c.id,
@@ -207,7 +214,7 @@ export async function searchMovies(query, options = {}) {
   if (parsed.year) tmdbParams.year = parsed.year;
   if (parsed.region) tmdbParams.region = parsed.region;
 
-  const data = await tmdbFetch("/search/movie", tmdbParams);
+  const data = options.includeSeries ? await searchTitles(tmdbFetch, tmdbParams) : await tmdbFetch("/search/movie", tmdbParams);
   const raw = (data.results ?? []).filter((m) => m.poster_path).map(fromTmdbListItem);
 
   const ranked = applySearchOptions(raw, q, {
@@ -237,7 +244,7 @@ export async function suggestMovies(query, limit = 8) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return { suggestions: [], query: q };
 
-  const data = await tmdbFetch("/search/movie", {
+  const data = await searchTitles(tmdbFetch, {
     query: q,
     page: 1,
     include_adult: false,

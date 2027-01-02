@@ -1,4 +1,5 @@
 import { tmdbFetch, isTmdbConfigured } from "./tmdbClient";
+import { discoverTitles } from "../utils/media";
 import { normalizeMovie } from "./normalize";
 import { rankMovies, filterCandidates } from "./recommendationEngine";
 import { fallbackMovies } from "../data/fallbackMovies";
@@ -27,7 +28,7 @@ function withoutExcluded(movies, excludeIds) {
 
 async function discoverPages(params, pageNumbers = CANDIDATE_PAGES) {
   const pages = await Promise.all(
-    pageNumbers.map((page) => tmdbFetch("/discover/movie", { ...params, page })),
+    pageNumbers.map(page => discoverTitles(tmdbFetch, params, page)),
   );
   const seen = new Set();
   return pages

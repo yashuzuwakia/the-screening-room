@@ -105,6 +105,7 @@ router.get("/search", async (req, res, next) => {
         year: req.query.year,
         minRating: req.query.minRating,
         sort: safeSort,
+        includeSeries: true,
         region: req.query.region,
       }),
     );

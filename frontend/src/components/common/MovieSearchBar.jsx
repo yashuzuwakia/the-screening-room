@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Search, Star } from "lucide-react";
 import { useMovieSuggest } from "../../hooks/useMovies";
+import { isSeries } from "../../utils/media";
 import { pushRecentMovieSearch } from "../../utils/recentMovieSearches";
 import { formatRating } from "../../utils/format";
 import "./MovieSearchBar.css";
@@ -9,7 +10,7 @@ import "./MovieSearchBar.css";
 export default function MovieSearchBar({
   className = "",
   id: idProp,
-  placeholder = "Search movies…",
+  placeholder = "Search movies & series…",
   value: valueProp,
   onChange,
   onSearchSubmit,
@@ -124,7 +125,7 @@ export default function MovieSearchBar({
     <div className={`movie-search-wrap${showSuggestions ? " movie-search-wrap--suggest" : ""}`} ref={rootRef}>
       <form className={`movie-search ${className}`.trim()} role="search" onSubmit={onSubmit}>
         <label className="visually-hidden" htmlFor={inputId}>
-          Search movies
+          Search movies and series
         </label>
         <Search size={18} className="movie-search__icon" aria-hidden />
         <input
@@ -179,7 +180,7 @@ export default function MovieSearchBar({
                     <span className="movie-search-suggest__body">
                       <span className="movie-search-suggest__title">{movie.title}</span>
                       <span className="movie-search-suggest__meta text-muted">
-                        {[movie.year, movie.rating ? `${formatRating(movie.rating)} TMDB` : null]
+                        {[isSeries(movie.id) ? "Series" : "Movie", movie.year, movie.rating ? `${formatRating(movie.rating)} TMDB` : null]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>

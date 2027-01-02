@@ -43,6 +43,8 @@ export function normalizeMovieDetails(raw, watchRegion = WATCH_REGION) {
   return {
     ...normalizeMovie(raw),
     tagline: raw.tagline ?? "",
+    seasons: raw.number_of_seasons,
+    creator: raw.created_by?.map(person => person.name).join(", "),
     director: raw.credits?.crew?.find((c) => c.job === "Director")?.name ?? null,
     cast: (raw.credits?.cast ?? []).slice(0, 6).map((c) => ({
       id: c.id,

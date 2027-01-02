@@ -4,6 +4,7 @@ import { Sparkles, Star } from "lucide-react";
 import { apiFetch } from "../../services/apiClient";
 import { useProfile } from "../../hooks/useProfile";
 import { useMovieDetails } from "../../hooks/useMovies";
+import { isSeries } from "../../utils/media";
 import Poster from "../../components/movie/Poster";
 import WatchlistButton from "../../components/movie/WatchlistButton";
 
@@ -24,7 +25,7 @@ function PlotResult({ match }) {
       <div className="plot-info">
         <h2><Link to={path}>{movie.title}</Link></h2>
         <div className="plot-meta">
-          {movie.year}
+          {isSeries(movie.id) ? "Series" : "Movie"} · {movie.year}
           {movie.rating > 0 && <><Star size={14} fill="currentColor" /> {Number(movie.rating).toFixed(1)}</>}
         </div>
         <p>{match.reason}</p>
@@ -64,7 +65,7 @@ export default function PlotSearch() {
 
   return (
     <div className="container search__header plot-page">
-      <h1 className="search__title"><Sparkles size={26} /> Describe a movie</h1>
+      <h1 className="search__title"><Sparkles size={26} /> Describe a movie or series</h1>
       <form className="plot-form" onSubmit={submit}>
         <label htmlFor="plot">What story or mood do you have in mind?</label>
         <textarea id="plot" rows={4} maxLength={500} disabled={busy} value={query}
@@ -77,10 +78,10 @@ export default function PlotSearch() {
           ))}
         </div>
         {isSignedIn && <label><input type="checkbox" checked={personalize} disabled={busy}
-          onChange={event => setPersonalize(event.target.checked)} /> Use my ratings and skip movies I’ve rated</label>}
+          onChange={event => setPersonalize(event.target.checked)} /> Use my ratings and skip titles I’ve rated</label>}
         <small className="text-muted">Your description goes to Google Gemini. Leave out personal details.</small>
         <button className="btn btn--primary" disabled={busy || query.trim().length < 8}>
-          <Sparkles size={17} /> {busy ? "Finding matches…" : "Find movies"}
+          <Sparkles size={17} /> {busy ? "Finding matches…" : "Find matches"}
         </button>
         <p role="status">{message}</p>
       </form>

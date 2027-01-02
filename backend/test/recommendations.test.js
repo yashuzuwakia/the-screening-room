@@ -62,6 +62,7 @@ test("recommendations apply regional provider and runtime filters, relax provide
   const requests = [];
   t.mock.method(globalThis, "fetch", async (url) => {
     requests.push(url);
+    if (url.pathname.endsWith("/discover/tv")) return Response.json({ results: [] });
     const results = url.searchParams.has("with_watch_providers") ? [] : rows.map((row) => ({
       id: row.tmdbId, title: row.title, poster_path: "/fixture.jpg", genre_ids: row.genreIds,
     }));
@@ -75,4 +76,33 @@ test("recommendations apply regional provider and runtime filters, relax provide
   assert.ok(requests.some((url) => url.searchParams.get("watch_region") === "US"
     && url.searchParams.get("with_watch_providers") === "8"));
   assert.ok(requests.every((url) => url.searchParams.get("with_runtime.lte") === "90"));
+});
+
+test("TV and movies sharing a TMDB ID remain distinct across search, discovery and details", async () => {
+  const { searchTitles, discoverTitles, titlePath } = await import("../src/utils/media.js");
+  const film = { id: 42, title: "Echo", release_date: "2022-04-05" };
+  const show = { id: 42, name: "Echo", first_air_date: "2024-01-01", episode_run_time: [34], genre_ids: [10759] };
+  const calls = [];
+  const fetchPage = async (path, params) => {
+    calls.push({ path, params });
+    return { results: [path.endsWith("/tv") ? show : film], total_results: 1, total_pages: 1 };
+  };
+  const search = await searchTitles(fetchPage, { query: "Echo", page: 1 });
+  const series = search.results[1];
+  assert.equal(search.total_results, 2);
+  assert.equal(titlePath(search.results[0].id), "/movie/42");
+  assert.equal(titlePath(series.id), "/tv/42");
+  assert.equal(series.runtime, 34);
+  assert.equal(series.release_date, show.first_air_date);
+  const mixed = await discoverTitles(fetchPage, {
+    with_genres: "28|12", watch_region: "IN", "with_runtime.gte": 60, "with_runtime.lte": 90,
+  }, 1);
+  assert.deepEqual(mixed.results, search.results);
+  const tv = calls.find(call => call.path === "/discover/tv").params;
+  assert.equal(tv.with_genres, "10759");
+  assert.equal(tv.watch_region, "IN");
+  assert.equal(tv["with_runtime.gte"], undefined);
+  assert.equal(tv["with_runtime.lte"], 90);
+  const cinema = await discoverTitles(fetchPage, { with_release_type: "3|2" }, 1);
+  assert.deepEqual(cinema.results, [film]);
 });

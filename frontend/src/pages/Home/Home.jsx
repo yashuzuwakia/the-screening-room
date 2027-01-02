@@ -45,14 +45,14 @@ export default function Home() {
             What should we <span className="hero__highlight">watch tonight?</span>
           </motion.h1>
           <motion.p className="hero__subtitle" {...fadeUp(0)}>
-            Describe a scene you remember, or answer four quick questions to find a movie for tonight.
+            Describe a scene you remember, or answer four quick questions to find a movie or series for tonight.
           </motion.p>
           <motion.div className="hero__actions" {...fadeUp(0)}>
             <Link to="/search?mode=describe" className="btn btn--primary btn--lg">
-              <Sparkles size={18} /> Describe a movie
+              <Sparkles size={18} /> Search by plot
             </Link>
             <Link to="/find" className="btn btn--secondary btn--lg">
-              <WandSparkles size={18} /> Find my movie
+              <WandSparkles size={18} /> Find a match
             </Link>
           </motion.div>
 
