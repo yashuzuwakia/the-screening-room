@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { saveSeries } from "../services/movieSeries.js";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth.js";
 import {
@@ -15,6 +16,17 @@ router.use(requireAuth);
 router.get("/", async (req, res, next) => {
   try {
     res.json({ items: await listWatchlist(req.user.id) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Resolve membership on the server so the client only submits a collection ID.
+router.post("/series/:id", async (req, res, next) => {
+  const id = z.coerce.number().int().positive().safeParse(req.params.id);
+  if (!id.success) return res.status(400).json({ error: "Invalid collection" });
+  try {
+    res.json(await saveSeries(id.data, req.user.id));
   } catch (error) {
     next(error);
   }

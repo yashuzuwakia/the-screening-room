@@ -16,6 +16,7 @@ import { formatCompact, formatDate, formatRating, formatRuntime } from "../../ut
 import CommunityRating from "../../components/movie/CommunityRating";
 import VerdictBadge from "../../components/movie/VerdictBadge";
 import MovieDiscussion from "../../components/movie/MovieDiscussion";
+import MovieSeries from "./MovieSeries";
 import MovieDiscoverAdmin from "../../components/discover/MovieDiscoverAdmin";
 import { providerWatchUrl } from "../../utils/streamingLinks.js";
 import "./MovieDetails.css";
@@ -23,7 +24,7 @@ import "./MovieDetails.css";
 export default function MovieDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { watchRegion, watchRegionMeta } = useProfile();
+  const { watchRegion, watchRegionMeta, userId } = useProfile();
   const { data: movie, isLoading, error } = useMovieDetails(id);
   const [crowdOverride, setCrowdOverride] = useState(null);
 
@@ -175,6 +176,9 @@ export default function MovieDetails() {
       </section>
 
       <div className="container">
+        {movie.collectionId && (
+          <MovieSeries key={`${movie.id}-${userId}`} movie={movie} revision={crowdOverride} />
+        )}
         <section className="details__section">
           <MovieDiscussion movieId={movie.id} movieTitle={movie.title} />
         </section>

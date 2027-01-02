@@ -100,6 +100,7 @@ export async function getMovieDetails(tmdbId, watchRegion) {
   const base = fromDbMovie(dbRow);
   return {
     ...base,
+    collectionId: data.belongs_to_collection?.id ?? null,
     tagline: data.tagline ?? "",
     director: data.credits?.crew?.find((c) => c.job === "Director")?.name ?? null,
     cast: (data.credits?.cast ?? []).slice(0, 6).map((c) => ({

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { readSeries } from "../services/movieSeries.js";
 import { getComingSoon, getLastYear } from "../services/discoverShelves.js";
 import {
   getMovieDetails,
@@ -107,6 +108,18 @@ router.get("/search", async (req, res, next) => {
         region: req.query.region,
       }),
     );
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Keep collection lookups independent of the main movie request.
+router.get("/series/:id", optionalAuth, async (req, res, next) => {
+  const id = z.coerce.number().int().positive().safeParse(req.params.id);
+  if (!id.success) return res.status(400).json({ error: "Invalid collection" });
+  try {
+    res.set("Cache-Control", "private, no-store");
+    res.json(await readSeries(id.data, req.user?.id));
   } catch (error) {
     next(error);
   }
