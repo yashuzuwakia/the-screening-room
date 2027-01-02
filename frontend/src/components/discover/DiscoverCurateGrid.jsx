@@ -34,7 +34,7 @@ export default function DiscoverCurateGrid({ movies, activeTab, watchRegion, isL
   const loadHidden = useCallback(() => listDiscoverExclusions(discoverCurateSlot(activeTab, watchRegion)), [activeTab, watchRegion]);
   const hidden = useAsync(loadHidden, revision);
   const rows = hidden.data?.exclusions.filter(row => row.active) ?? [];
-  const available = results.filter(movie => !ids.includes(movie.id) && !rows.some(row => row.tmdbId === movie.id));
+  const available = results.filter(movie => !isSeries(movie.id) && !ids.includes(movie.id) && !rows.some(row => row.tmdbId === movie.id));
   const disabled = busy || isLoading;
 
   // Keep the last published state on failure. Refresh both lists after a successful write.
@@ -99,7 +99,7 @@ export default function DiscoverCurateGrid({ movies, activeTab, watchRegion, isL
       {movie.posterUrl && <img src={movie.posterUrl} alt="" loading="lazy" draggable={false} />}
       <div className="curation-title">
         <strong>{movie.title}</strong>
-        <small>{isSeries(movie.id) ? "Web series" : "Movie"} · {movie.year || "Year unknown"}</small>
+        <small>{isSeries(movie.id) ? "Series · hidden from Discover" : "Movie"} · {movie.year || "Year unknown"}</small>
       </div>
       <div className="curation-actions">
         {pinned ? <>
@@ -126,12 +126,12 @@ export default function DiscoverCurateGrid({ movies, activeTab, watchRegion, isL
       <section>
         <h2>Featured <small>{featured.length} / {limit}</small></h2>
         <p>Drag to reorder or choose a position. Changes save automatically.</p>
-        {!featured.length && !disabled && <p className="curation-empty">Choose Feature on a movie or series to place it first.</p>}
+        {!featured.length && !disabled && <p className="curation-empty">Choose Feature on a movie to place it first.</p>}
         <ol>{featured.map((movie, index) => row(movie, index, true))}</ol>
       </section>
       <section>
         <h2>Catalog</h2>
-        <label><Search size={17} /><input type="search" placeholder="Search all movies and series" aria-label="Search all movies and series"
+        <label><Search size={17} /><input type="search" placeholder="Search movies" aria-label="Search movies"
           value={query} onChange={event => setQuery(event.target.value)} /></label>
         {searching && search.error && <p role="alert">{search.error.message}</p>}
         {searching && search.isLoading && <p>Searching…</p>}

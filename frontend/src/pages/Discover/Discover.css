@@ -117,7 +117,7 @@
 
 /* Country + sort (above grid, not in sticky bar) */
 .discover-shelf {
-  margin-bottom: 32px;
+  margin-block: 32px;
 }
 
 .discover-shelf p {

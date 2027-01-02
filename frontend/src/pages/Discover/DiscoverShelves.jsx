@@ -58,22 +58,16 @@ export default function DiscoverShelves({ region, country }) {
   if (genre) params.set("genre", genre);
   const upcoming = useShelf(`upcoming?region=${region}`);
   const best = useShelf(`best?${params}`);
+  const bestLabel = "Best of " + (best.data?.year ?? new Date().getUTCFullYear() - 1);
   const releases = upcoming.data?.movies ?? [];
   const ranked = best.data?.movies ?? [];
   if (!releases.length && !ranked.length && !language && !genre) return null;
 
   return (
     <>
-      {releases.length > 0 && (
-        <section className="discover-shelf">
-          <h2>Coming Soon</h2>
-          <p className="text-muted">In cinemas in {country} over the next 90 days</p>
-          <ShelfRow movies={releases} label="Coming Soon" />
-        </section>
-      )}
       {(ranked.length > 0 || language || genre) && (
         <section className="discover-shelf">
-          <h2>Last Year’s Best</h2>
+          <h2>{bestLabel}</h2>
           {best.data && (
             <p className="text-muted">
               {best.data.year} releases worldwide · Ranked by TMDB rating · At least {best.data.minimumVotes} votes
@@ -85,13 +79,19 @@ export default function DiscoverShelves({ region, country }) {
             <DropdownSelect compact id="best-genre" label="Genre" options={genres}
               value={genre} onChange={setGenre} />
           </div>
-          {ranked.length ? <ShelfRow movies={ranked} label="Last Year’s Best" /> : (
+          {ranked.length ? <ShelfRow movies={ranked} label={bestLabel} /> : (
             <p role="status">{best.isLoading ? "Loading movies…" : best.error
               ? "Couldn’t load movies. Try again." : "No matches. Try another language or genre."}</p>
           )}
         </section>
       )}
-      <h2 className="discover-shelf__grid-title">Global picks</h2>
+      {releases.length > 0 && (
+        <section className="discover-shelf">
+          <h2>Coming Soon</h2>
+          <p className="text-muted">In cinemas in {country} over the next 90 days</p>
+          <ShelfRow movies={releases} label="Coming Soon" />
+        </section>
+      )}
     </>
   );
 }

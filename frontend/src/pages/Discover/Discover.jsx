@@ -75,13 +75,7 @@ const SORTS = {
   },
 };
 
-const formats = [
-  { value: "all", label: "All titles" },
-  { value: "movie", label: "Movies" },
-  { value: "series", label: "Web series" },
-];
-
-// Coordinate country, genre, format and editorial controls.
+// Coordinate country, genre and editorial controls.
 export default function Discover() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { watchRegion, watchRegionMeta, setWatchRegion, isAdmin } = useProfile();
@@ -97,11 +91,10 @@ export default function Discover() {
   const canCurate = canCurateDiscoverTab(activeTab, { isAdmin });
   const { data, isLoading, error, preview } = useMovieList(activeTab.genreId, scope, listEpoch);
   const compare = SORTS[sortKey].compare;
-  const format = formats.find(item => item.value === searchParams.get("format"))?.value ?? "all";
   // Keep featured ranks ahead of the chosen catalog sort.
   const ordered = useMemo(() => sortDiscoverMovies(data, compare), [data, compare]);
-  const movies = format === "all" || curateMode ? ordered :
-    ordered.filter(movie => isSeries(movie.id) === (format === "series"));
+  // Keep shared feeds mixed elsewhere and retain saved series pins for admin cleanup.
+  const movies = ordered.filter(movie => !isSeries(movie.id));
   // Invalidate live results after an editorial change.
   const reloadList = () => setListEpoch((n) => n + 1);
 
@@ -240,8 +233,6 @@ export default function Discover() {
               options={REGION_OPTIONS}
             />
             <span className="discover__controls-divider" aria-hidden="true" />
-            {!curateMode && <DropdownSelect id="discover-format" label="Format" compact
-              value={format} options={formats} onChange={value => updateParams({ format: value })} />}
             <DropdownSelect
               id="discover-sort"
               label="Sort by"
@@ -264,8 +255,8 @@ export default function Discover() {
           />
         )}
         {curateNotice && canCurate && <p className="discover-curate-grid__feedback">{curateNotice}</p>}
-        {activeTab.id === "trending" && !curateMode && format !== "series" && (
-          <DiscoverShelves region={watchRegion} country={watchRegionMeta.label} />
+        {activeTab.id === "trending" && !curateMode && (
+          <h2 className="discover-shelf__grid-title">Global picks</h2>
         )}
         {error ? (
           <EmptyState icon={SearchX} tone="error" title="Couldn’t load titles" description="Try again shortly." />
@@ -279,7 +270,7 @@ export default function Discover() {
             onReload={reloadList}
           />
         ) : !isLoading && !movies.length ? (
-          <EmptyState icon={SearchX} title="No matching titles" description="Try another format or category." />
+          <EmptyState icon={SearchX} title="No matching movies" description="Try another category." />
         ) : (
           <MovieGrid
             key={`${activeTab.id}-${watchRegion}-${sortKey}`}
@@ -287,6 +278,10 @@ export default function Discover() {
             isLoading={isLoading}
             skeletonCount={18}
           />
+        )}
+
+        {activeTab.id === "trending" && !curateMode && (
+          <DiscoverShelves region={watchRegion} country={watchRegionMeta.label} />
         )}
 
         <Link className="btn btn--secondary" to="/playlists">Explore public playlists →</Link>
