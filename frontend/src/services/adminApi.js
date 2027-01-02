@@ -39,11 +39,11 @@ export async function deleteDiscoverPin(id) {
   return apiFetch(`/admin/discover-pins/${id}`, { method: "DELETE" });
 }
 
-export async function adminSearchMovies(q, year) {
+export async function adminSearchMovies(q, year, signal) {
   requireApi();
   const params = new URLSearchParams({ q });
   if (year) params.set("year", String(year));
-  return apiFetch(`/admin/movies/search?${params.toString()}`);
+  return apiFetch(`/admin/movies/search?${params.toString()}`, { signal });
 }
 
 export async function listDiscoverExclusions(params = {}) {

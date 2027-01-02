@@ -4,7 +4,7 @@ import {
   normalizeListKind,
   resolveCurationSlot,
 } from "../constants/discoverCuration.js";
-import { enrichPinsWithTitles } from "./discoverPinService.js";
+import { enrichPinsWithTitles, lockDiscoverSlot } from "./discoverPinService.js";
 
 function slotWhere(data) {
   return resolveCurationSlot(data);
@@ -70,6 +70,7 @@ export async function createDiscoverExclusion(userId, data) {
   }
 
   return prisma.$transaction(async (tx) => {
+    await lockDiscoverSlot(tx, slot);
     await tx.discoverPin.deleteMany({
       where: { region: slot.region, listKind, genreId, tmdbId },
     });

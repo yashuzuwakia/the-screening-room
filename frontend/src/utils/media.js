@@ -57,6 +57,16 @@ export function seriesParams(params) {
 }
 
 // A cinema-only request has no TV matches. A failure in one feed still allows the other.
+// Reserve room for both formats before applying the list limit.
+export function balancedCatalog(items, limit) {
+  const groups = [items.filter(item => !isSeries(item.id)), items.filter(item => isSeries(item.id))];
+  const ordered = [];
+  for (let index = 0; index < items.length && ordered.length < limit; index++) {
+    for (const group of groups) if (group[index]) ordered.push(group[index]);
+  }
+  return ordered.slice(0, limit);
+}
+
 export async function discoverTitles(fetchTmdb, params, page) {
   const films = fetchTmdb("/discover/movie", { ...params, page });
   if (params.with_release_type || params.with_genres?.includes(",")) return films;

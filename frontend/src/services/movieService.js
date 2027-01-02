@@ -1,5 +1,5 @@
 import { tmdbFetch, isTmdbConfigured } from "./tmdbClient";
-import { isSeries, searchTitles, seriesTitle, titlePath } from "../utils/media";
+import { balancedCatalog, discoverTitles, isSeries, searchTitles, seriesTitle, titlePath } from "../utils/media";
 import { normalizeMovie, normalizeMovieDetails } from "./normalize";
 import { fallbackMovies } from "../data/fallbackMovies";
 import { apiFetch, isApiMode } from "./apiClient.js";
@@ -38,11 +38,7 @@ async function preferApi(apiCall, clientFallback, previewRegion) {
 }
 
 async function discoverFromClient(discoverParams, limit = 40) {
-  const pages = await Promise.all([
-    tmdbFetch("/discover/movie", { ...discoverParams, page: 1 }),
-    tmdbFetch("/discover/movie", { ...discoverParams, page: 2 }),
-    tmdbFetch("/discover/movie", { ...discoverParams, page: 3 }),
-  ]);
+  const pages = await Promise.all([1, 2, 3].map(page => discoverTitles(tmdbFetch, discoverParams, page)));
   const seen = new Set();
   const merged = [];
   for (const page of pages) {
@@ -50,11 +46,9 @@ async function discoverFromClient(discoverParams, limit = 40) {
       if (!movie.poster_path || seen.has(movie.id)) continue;
       seen.add(movie.id);
       merged.push(movie);
-      if (merged.length >= limit) break;
     }
-    if (merged.length >= limit) break;
   }
-  return withPosters(merged);
+  return balancedCatalog(withPosters(merged), limit);
 }
 
 async function trendingFromClient(region) {
@@ -88,7 +82,7 @@ async function byGenreFromClient(genreId, region) {
 
 function globalPopularFromClient() {
   return withFallback(
-    async () => withPosters((await tmdbFetch("/movie/popular", { page: 1 })).results),
+    async () => withPosters((await discoverTitles(tmdbFetch, { sort_by: "popularity.desc", include_adult: false }, 1)).results),
     () => [...fallbackMovies].sort(byPopularity),
   );
 }
@@ -105,14 +99,11 @@ export function savedPicks(region) {
 
 function popularList(path) {
   const key = "popular:" + path;
-  try {
-    const cached = JSON.parse(localStorage.getItem(key));
-    if (cached?.expires > Date.now() && Array.isArray(cached.movies)) return Promise.resolve(cached.movies);
-  } catch { /* Private browsing may block storage. */ }
+  // Saved titles are previews only. Always refresh the published list.
   if (lists.has(path)) return lists.get(path);
   const request = apiFetch(path, { auth:false }).then(({movies}) => {
     try {
-      if (movies.length) localStorage.setItem(key, JSON.stringify({movies, expires:Date.now()+120000}));
+      localStorage.setItem(key, JSON.stringify({movies, expires:Date.now()+120000}));
     } catch { /* Storage is optional. */ }
     return movies;
   }).finally(()=>lists.delete(path));

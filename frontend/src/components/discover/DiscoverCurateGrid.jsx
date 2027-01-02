@@ -1,201 +1,140 @@
 import { useCallback, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { EyeOff, GripVertical } from "lucide-react";
-import MovieCard from "../movie/MovieCard";
-import { createDiscoverExclusion, reorderDiscoverPins } from "../../services/adminApi";
+import { EyeOff, GripVertical, Pin, Search, X } from "lucide-react";
+import { adminSearchMovies, deleteDiscoverExclusion, listDiscoverExclusions, createDiscoverExclusion, reorderDiscoverPins } from "../../services/adminApi";
+import { useAsync } from "../../hooks/useAsync";
+import { useMovieSuggest } from "../../hooks/useMovies";
 import { discoverCurateSlot } from "../../utils/discoverCurateSlot";
+import { isSeries } from "../../utils/media";
 import DiscoverCurateHidden from "./DiscoverCurateHidden";
 import "./DiscoverCurate.css";
 
-const FEATURED_MAX = 20;
+const limit = 20;
 
-export default function DiscoverCurateGrid({
-  movies,
-  activeTab,
-  watchRegion,
-  isLoading,
-  onFeaturedOrderSaved,
-  onReload,
-}) {
-  const [items, setItems] = useState(movies);
-  const [dragFrom, setDragFrom] = useState(null);
-  const [dragOver, setDragOver] = useState(null);
+// Admin search also caches metadata so a hidden title has a name when restored.
+async function lookupTitles(query, count, signal) {
+  const { movies } = await adminSearchMovies(query, undefined, signal);
+  return { suggestions: movies.slice(0, count) };
+}
+
+// Only explicitly featured titles are pinned. The remaining catalog stays dynamic.
+export default function DiscoverCurateGrid({ movies, activeTab, watchRegion, isLoading, onReload }) {
+  const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState("");
-  const [hiddenKey, setHiddenKey] = useState(0);
-
+  const [message, setMessage] = useState("");
+  const [drag, setDrag] = useState(null);
+  const [over, setOver] = useState(null);
+  const [revision, setRevision] = useState(0);
   const slot = discoverCurateSlot(activeTab, watchRegion);
+  const featured = movies.filter(movie => movie.pinnedRank > 0);
+  const ids = featured.map(movie => movie.id);
+  const searching = query.trim().length >= 2;
+  const search = useMovieSuggest(query, { lookup: lookupTitles, limit: 40 });
+  const results = searching ? search.data?.suggestions ?? [] : movies;
+  const loadHidden = useCallback(() => listDiscoverExclusions(discoverCurateSlot(activeTab, watchRegion)), [activeTab, watchRegion]);
+  const hidden = useAsync(loadHidden, revision);
+  const rows = hidden.data?.exclusions.filter(row => row.active) ?? [];
+  const available = results.filter(movie => !ids.includes(movie.id) && !rows.some(row => row.tmdbId === movie.id));
+  const disabled = busy || isLoading;
 
-  const [previousMovies, setPreviousMovies] = useState(movies);
-  if (movies !== previousMovies) {
-    setPreviousMovies(movies);
-    setItems(movies);
-  }
-
-  const persistOrder = useCallback(
-    async (ordered) => {
-      setBusy(true);
-      setFeedback("");
-      try {
-        const orderedTmdbIds = ordered.slice(0, FEATURED_MAX).map((m) => m.tmdbId ?? m.id);
-        await reorderDiscoverPins({
-          region: slot.region,
-          listKind: slot.listKind,
-          genreId: slot.listKind === "genre" ? slot.genreId : null,
-          orderedTmdbIds,
-        });
-        setFeedback("Order saved.");
-        onFeaturedOrderSaved?.(orderedTmdbIds);
-        onReload?.();
-      } catch (err) {
-        setFeedback(err.message || "Could not save order.");
-      } finally {
-        setBusy(false);
-      }
-    },
-    [slot, onFeaturedOrderSaved, onReload],
-  );
-
-  const handleDrop = (toIndex) => {
-    if (dragFrom == null || dragFrom === toIndex) {
-      setDragFrom(null);
-      setDragOver(null);
-      return;
-    }
-    const next = [...items];
-    const [moved] = next.splice(dragFrom, 1);
-    next.splice(toIndex, 0, moved);
-    setItems(next);
-    setDragFrom(null);
-    setDragOver(null);
-    persistOrder(next);
-  };
-
-  const hideMovie = async (movie) => {
-    const tmdbId = movie.tmdbId ?? movie.id;
+  // Keep the last published state on failure. Refresh both lists after a successful write.
+  async function save(write, success) {
+    if (disabled) return;
     setBusy(true);
-    setFeedback("");
+    setMessage("");
     try {
-      await createDiscoverExclusion({
-        region: slot.region,
-        listKind: slot.listKind,
-        genreId: slot.listKind === "genre" ? slot.genreId : null,
-        tmdbId,
-      });
-      const nextItems = items.filter((m) => (m.tmdbId ?? m.id) !== tmdbId);
-      setItems(nextItems);
-      const nextIds = nextItems.slice(0, FEATURED_MAX).map((m) => m.tmdbId ?? m.id);
-      onFeaturedOrderSaved?.(nextIds);
-      setFeedback("Removed from this list — use “Hidden” below to add it back.");
-      setHiddenKey((k) => k + 1);
-      onReload?.();
-    } catch (err) {
-      setFeedback(err.message || "Could not hide title.");
+      await write();
+      setMessage(success);
+      setRevision(value => value + 1);
+      onReload();
+    } catch (error) {
+      if (error.status === 409) {
+        setRevision(value => value + 1);
+        onReload();
+      }
+      setMessage(error.message || "Could not save changes.");
     } finally {
       setBusy(false);
     }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="movie-grid" aria-busy="true">
-        {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className="movie-card-skeleton">
-            <div className="skeleton movie-card-skeleton__poster" />
-          </div>
-        ))}
-      </div>
-    );
   }
 
-  return (
-    <div className="discover-curate-grid">
-      <DiscoverCurateHidden
-        key={hiddenKey}
-        activeTab={activeTab}
-        watchRegion={watchRegion}
-        onRestored={() => {
-          setHiddenKey((k) => k + 1);
-          onReload?.();
-        }}
-      />
-      {feedback && <p className="discover-curate-grid__feedback">{feedback}</p>}
-      <div className="movie-grid discover-curate-grid__list discover-curate-grid__list--edit">
-        <AnimatePresence mode="popLayout">
-          {items.map((movie, index) => {
-            const rank = index + 1;
-            const showRank = rank <= FEATURED_MAX;
-            const isDragging = dragFrom === index;
-            const isDropTarget = dragOver === index && dragFrom !== index;
+  // Drag, keyboard and touch all use the same position update.
+  function place(movie, position) {
+    const next = ids.filter(id => id !== movie.id);
+    if (position !== null) next.splice(position, 0, movie.id);
+    if (next.length > limit) {
+      setMessage("Remove a featured title to make room first.");
+      return;
+    }
+    save(() => reorderDiscoverPins({ ...slot, expected: ids, orderedTmdbIds: next }),
+      position === null ? "Removed from featured." : "Featured order saved.");
+  }
 
-            return (
-              <motion.div
-                key={movie.id}
-                layout
-                transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className={[
-                  "discover-curate-cell",
-                  isDragging && "is-dragging",
-                  isDropTarget && "is-drop-target",
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                draggable={!busy}
-                onDragStart={(e) => {
-                  setDragFrom(index);
-                  e.dataTransfer.effectAllowed = "move";
-                  if (e.dataTransfer.setDragImage) {
-                    const el = e.currentTarget;
-                    e.dataTransfer.setDragImage(el, el.offsetWidth / 2, 40);
-                  }
-                }}
-                onDragEnd={() => {
-                  setDragFrom(null);
-                  setDragOver(null);
-                }}
-                onDragEnter={() => dragFrom != null && setDragOver(index)}
-                onDragLeave={(e) => {
-                  if (e.currentTarget === e.target) setDragOver(null);
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "move";
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  handleDrop(index);
-                }}
-              >
-                {showRank && (
-                  <span className="discover-curate-cell__rank" aria-hidden>
-                    {rank}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="discover-curate-cell__hide"
-                  title="Hide from this list"
-                  disabled={busy}
-                  onClick={() => hideMovie(movie)}
-                >
-                  <EyeOff size={15} />
-                  <span className="sr-only">Hide</span>
-                </button>
-                <span className="discover-curate-cell__grip" title="Drag to reorder">
-                  <GripVertical size={16} />
-                </span>
-                <MovieCard
-                  movie={movie}
-                  index={index}
-                  badge={rank === 1 ? "Featured" : undefined}
-                  curateMode
-                  disableNav
-                />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+  function hide(movie) {
+    save(() => createDiscoverExclusion({ ...slot, tmdbId: movie.id }), "Hidden from this list. Restore it under Hidden titles.");
+  }
+
+  function row(movie, index, pinned) {
+    return <li key={movie.id} className={over === movie.id ? "is-target" : ""}
+      draggable={!disabled && pinned}
+      onDragStart={event => {
+        event.dataTransfer.setData("text/plain", String(movie.id));
+        setDrag(movie);
+      }}
+      onDragOver={event => {
+        if (!drag || !pinned) return;
+        event.preventDefault();
+        setOver(movie.id);
+      }}
+      onDragEnd={() => { setDrag(null); setOver(null); }}
+      onDrop={event => {
+        event.preventDefault();
+        if (drag && pinned && drag.id !== movie.id) place(drag, index);
+        setDrag(null);
+        setOver(null);
+      }}>
+      {pinned && <GripVertical size={16} aria-hidden />}
+      {movie.posterUrl && <img src={movie.posterUrl} alt="" loading="lazy" draggable={false} />}
+      <div className="curation-title">
+        <strong>{movie.title}</strong>
+        <small>{isSeries(movie.id) ? "Web series" : "Movie"} · {movie.year || "Year unknown"}</small>
       </div>
+      <div className="curation-actions">
+        {pinned ? <>
+          <select aria-label={`Position for ${movie.title}`} value={index} disabled={disabled}
+            onChange={event => place(movie, Number(event.target.value))}>
+            {ids.map((id, rank) => <option key={id} value={rank}>#{rank + 1}</option>)}
+          </select>
+          <button aria-label={`Unpin ${movie.title}`} title="Remove from featured" disabled={disabled}
+            onClick={() => place(movie, null)}><X size={17} /> Unpin</button>
+        </> : <button disabled={disabled || ids.length >= limit} onClick={() => place(movie, ids.length)}>
+          <Pin size={16} /> Feature
+        </button>}
+        <button disabled={disabled} onClick={() => hide(movie)}><EyeOff size={16} /> Hide</button>
+      </div>
+    </li>;
+  }
+
+  return <section className="curation" aria-label="Edit Discover">
+    <p role="status">{busy ? "Saving…" : isLoading ? "Refreshing list…" : message}</p>
+    {hidden.error && <p role="alert">{hidden.error.message} <button onClick={() => setRevision(revision + 1)}>Retry</button></p>}
+    <DiscoverCurateHidden rows={rows} disabled={disabled}
+      onRestore={id => save(() => deleteDiscoverExclusion(id), "Title restored to the catalog.")} />
+    <div className="curation-columns">
+      <section>
+        <h2>Featured <small>{featured.length} / {limit}</small></h2>
+        <p>Drag to reorder or choose a position. Changes save automatically.</p>
+        {!featured.length && !disabled && <p className="curation-empty">Choose Feature on a movie or series to place it first.</p>}
+        <ol>{featured.map((movie, index) => row(movie, index, true))}</ol>
+      </section>
+      <section>
+        <h2>Catalog</h2>
+        <label><Search size={17} /><input type="search" placeholder="Search all movies and series" aria-label="Search all movies and series"
+          value={query} onChange={event => setQuery(event.target.value)} /></label>
+        {searching && search.error && <p role="alert">{search.error.message}</p>}
+        {searching && search.isLoading && <p>Searching…</p>}
+        {!disabled && !search.isLoading && !available.length && <p>No more matching titles.</p>}
+        <ul>{available.map((movie, index) => row(movie, index, false))}</ul>
+      </section>
     </div>
-  );
+  </section>;
 }

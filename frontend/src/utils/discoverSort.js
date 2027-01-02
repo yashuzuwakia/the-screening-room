@@ -1,35 +1,11 @@
-/**
- * Sort Discover results while keeping admin/static pins at their assigned ranks.
- * Unpinned slots are filled with the remaining titles in sort order.
- */
+// Use a stable rank order even if a hidden or unavailable title leaves a gap.
 export function sortDiscoverMovies(movies, compare) {
-  if (!movies?.length) return [];
-
-  const pinned = movies.filter((m) => Number.isFinite(m.pinnedRank) && m.pinnedRank > 0);
-  if (!pinned.length) return [...movies].sort(compare);
-
-  const pinAt = new Map(pinned.map((m) => [m.pinnedRank, m]));
-  const unpinned = movies.filter((m) => !Number.isFinite(m.pinnedRank) || m.pinnedRank <= 0).sort(compare);
-
-  const out = [];
-  let u = 0;
-  const total = movies.length;
-
-  for (let rank = 1; out.length < total; rank += 1) {
-    if (pinAt.has(rank)) {
-      out.push(pinAt.get(rank));
-    } else if (u < unpinned.length) {
-      out.push(unpinned[u]);
-      u += 1;
-    } else {
-      break;
-    }
+  const featured = [];
+  const catalog = [];
+  for (const movie of movies ?? []) {
+    if (movie.pinnedRank > 0) featured.push(movie);
+    else catalog.push(movie);
   }
-
-  while (u < unpinned.length) {
-    out.push(unpinned[u]);
-    u += 1;
-  }
-
-  return out;
+  featured.sort((a, b) => a.pinnedRank - b.pinnedRank);
+  return [...featured, ...catalog.sort(compare)];
 }

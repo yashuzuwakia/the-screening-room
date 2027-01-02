@@ -1,3 +1,4 @@
+import { isSeries } from "../../utils/media";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { EyeOff, RotateCcw, Search } from "lucide-react";
@@ -180,7 +181,7 @@ export default function AdminDiscover() {
                       <strong>{movie.title}</strong>
                       <span className="text-muted">
                         {" "}
-                        · {movie.year} · TMDB {movie.id}
+                        · {movie.year} · {isSeries(movie.id) ? "Series" : "Movie"}
                       </span>
                     </span>
                   </button>

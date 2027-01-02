@@ -75,6 +75,7 @@ const reorderSchema = z.object({
   region: z.string().length(2),
   listKind: z.enum(["regional", "genre", "global"]),
   genreId: z.coerce.number().int().optional().nullable(),
+  expected: z.array(z.number().int().positive()).optional(),
   orderedTmdbIds: z.array(z.coerce.number().int().positive()).max(20),
 });
 
@@ -247,6 +248,7 @@ router.get("/movies/search", async (req, res, next) => {
     const year = req.query.year != null && req.query.year !== "" ? Number(req.query.year) : undefined;
     if (q.length < 1) return res.json({ movies: [], query: q });
     const result = await searchMovies(q, {
+      includeSeries: true,
       year: Number.isFinite(year) ? year : undefined,
       sort: "relevance",
       page: 1,

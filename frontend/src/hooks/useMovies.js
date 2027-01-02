@@ -79,7 +79,7 @@ export function useMovieSearch(query, options = {}) {
   return useAsync(fetcher);
 }
 
-export function useMovieSuggest(query, { enabled = true, limit = 8 } = {}) {
+export function useMovieSuggest(query, { enabled = true, limit = 8, lookup = suggestMovies } = {}) {
   const trimmed = typeof query === "string" ? query.trim() : "";
   const [settledQuery, setSettledQuery] = useState("");
   useEffect(() => {
@@ -90,8 +90,8 @@ export function useMovieSuggest(query, { enabled = true, limit = 8 } = {}) {
   const requestQuery = enabled && trimmed === settledQuery ? settledQuery : "";
   const fetcher = useCallback((signal) => {
     if (!requestQuery) return Promise.resolve(null);
-    return suggestMovies(requestQuery, limit, signal);
-  }, [requestQuery, limit]);
+    return lookup(requestQuery, limit, signal);
+  }, [requestQuery, limit, lookup]);
   const result = useAsync(fetcher);
   return {
     ...result,

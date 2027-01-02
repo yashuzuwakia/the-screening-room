@@ -1,6 +1,7 @@
 import { findCuratedSlot } from "../constants/curatedDiscover.js";
 import { listActivePinEntries } from "./discoverPinService.js";
 import { listActiveExcludedTmdbIds } from "./discoverExclusionService.js";
+import { isSeries, seriesTitle, titlePath } from "../utils/media.js";
 import { tmdbFetch } from "../lib/tmdb.js";
 import { fromDbMovie, fromTmdbListItem, toDbMovieFields } from "../utils/movieDto.js";
 import { prisma } from "../lib/prisma.js";
@@ -25,7 +26,8 @@ async function movieFromTmdbId(tmdbId) {
   if (row) return fromDbMovie(row);
 
   try {
-    const data = await tmdbFetch(`/movie/${id}`);
+    const raw = await tmdbFetch(titlePath(id));
+    const data = isSeries(id) ? seriesTitle(raw) : raw;
     if (!data?.poster_path && !data?.backdrop_path) return null;
     const fields = toDbMovieFields(data);
     const saved = await prisma.movie.upsert({
@@ -43,9 +45,12 @@ async function resolveCuratedEntries(entries = []) {
   const sorted = [...entries].sort((a, b) => (a.position ?? 999) - (b.position ?? 999));
   const resolved = [];
 
+  if (!sorted.length) return [];
+  const rows = await prisma.movie.findMany({ where: { tmdbId: { in: sorted.map(item => item.tmdbId) } } });
+  const cached = new Map(rows.map(row => [row.tmdbId, fromDbMovie(row)]));
   for (const entry of sorted) {
     if (!entry?.tmdbId) continue;
-    const movie = await movieFromTmdbId(entry.tmdbId);
+    const movie = cached.get(entry.tmdbId) ?? await movieFromTmdbId(entry.tmdbId);
     if (!movie) continue;
     const rank = entry.position != null ? Number(entry.position) : null;
     resolved.push({
@@ -73,12 +78,11 @@ async function collectCuratedEntries(region, context) {
 }
 
 export async function mergeCuratedDiscover(baseMovies, region, context = {}) {
-  const entries = await collectCuratedEntries(region, context);
-  if (!entries.length) return baseMovies;
-
-  const curated = await resolveCuratedEntries(entries);
-  if (!curated.length) return baseMovies;
-
+  const [entries, excluded] = await Promise.all([
+    collectCuratedEntries(region, context),
+    listActiveExcludedTmdbIds(region, context),
+  ]);
+  const curated = await resolveCuratedEntries(entries.filter(entry => !excluded.has(entry.tmdbId)));
   const used = new Set();
   const merged = [];
 
@@ -96,7 +100,6 @@ export async function mergeCuratedDiscover(baseMovies, region, context = {}) {
     merged.push(movie);
   }
 
-  const excluded = await listActiveExcludedTmdbIds(region, context);
   if (!excluded.size) return merged;
 
   return merged.filter((movie) => {

@@ -7,6 +7,11 @@ import {
 
 const MAX_PINS_PER_SLOT = 20;
 
+// All writers for one list share a transaction-scoped lock.
+export async function lockDiscoverSlot(tx, slot) {
+  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${JSON.stringify(slot)}))`;
+}
+
 function slotWhere(data) {
   return resolveCurationSlot(data);
 }
@@ -134,6 +139,7 @@ export async function createDiscoverPin(userId, data) {
   const targetPosition = clampPosition(data.position);
 
   return prisma.$transaction(async (tx) => {
+    await lockDiscoverSlot(tx, slot);
     await tx.discoverExclusion.deleteMany({
       where: { region: slot.region, listKind, genreId, tmdbId },
     });
@@ -178,6 +184,7 @@ export async function updateDiscoverPin(id, data) {
     }
 
     const slot = slotWhereFromPin(current);
+    await lockDiscoverSlot(tx, slot);
     const patch = {};
     if (data.active != null) patch.active = Boolean(data.active);
     if (data.overrides !== undefined) patch.overrides = data.overrides;
@@ -209,6 +216,7 @@ export async function deleteDiscoverPin(id) {
     if (!pin) return null;
 
     const slot = slotWhereFromPin(pin);
+    await lockDiscoverSlot(tx, slot);
     await tx.discoverPin.delete({ where: { id } });
     const remaining = await loadSlotPins(tx, slot);
     await reassignPositions(tx, remaining);
@@ -231,12 +239,9 @@ export async function resetDiscoverPins(data) {
     throw err;
   }
 
-  const result = await prisma.discoverPin.deleteMany({
-    where: {
-      region: slot.region,
-      listKind,
-      genreId,
-    },
+  const result = await prisma.$transaction(async tx => {
+    await lockDiscoverSlot(tx, slot);
+    return tx.discoverPin.deleteMany({ where: slot });
   });
   return { deleted: result.count };
 }
@@ -268,45 +273,31 @@ export async function reorderDiscoverPins(userId, data) {
   }
 
   return prisma.$transaction(async (tx) => {
-    if (unique.length) {
-      await tx.discoverExclusion.deleteMany({
-        where: { region: slot.region, listKind, genreId, tmdbId: { in: unique } },
-      });
-    }
-
+    // Serialize edits to the same list, then reject stale drafts before replacing its pins.
+    await lockDiscoverSlot(tx, slot);
     const existing = await loadSlotPins(tx, slot);
-    const pinDeleteWhere = { region: slot.region, listKind, genreId };
-    if (unique.length) {
-      await tx.discoverPin.deleteMany({
-        where: { ...pinDeleteWhere, tmdbId: { notIn: unique } },
-      });
-    } else {
-      await tx.discoverPin.deleteMany({ where: pinDeleteWhere });
+    const current = existing.filter(pin => pin.active).map(pin => pin.tmdbId);
+    if (data.expected && JSON.stringify(current) !== JSON.stringify(data.expected)) {
+      throw Object.assign(new Error("Another admin changed this list. Reload before editing."), { status: 409 });
     }
-
-    const orderedPins = [];
-    for (let i = 0; i < unique.length; i++) {
-      const tmdbId = unique[i];
-      const prior = existing.find((p) => p.tmdbId === tmdbId);
-      if (prior) {
-        orderedPins.push(prior);
-      } else {
-        const created = await tx.discoverPin.create({
-          data: {
-            region: slot.region,
-            listKind,
-            genreId,
-            tmdbId,
-            position: i + 1,
-            active: true,
-            createdById: userId,
-          },
-        });
-        orderedPins.push(created);
-      }
+    const excluded = await tx.discoverExclusion.findFirst({
+      where: { ...slot, active: true, tmdbId: { in: unique } },
+    });
+    if (excluded) {
+      throw Object.assign(new Error("Restore hidden titles before featuring them."), { status: 409 });
     }
-
-    await reassignPositions(tx, orderedPins);
+    // Batch writes keep the transaction short on hosted Postgres.
+    const orderedPins = unique.map((tmdbId, index) => {
+      const prior = existing.find(pin => pin.tmdbId === tmdbId);
+      return {
+        ...slot, tmdbId, position: index + 1, active: true,
+        createdById: prior?.createdById ?? userId,
+        ...(prior && { id: prior.id, createdAt: prior.createdAt }),
+        ...(prior?.overrides && { overrides: prior.overrides }),
+      };
+    });
+    await tx.discoverPin.deleteMany({ where: slot });
+    if (orderedPins.length) await tx.discoverPin.createMany({ data: orderedPins });
     return orderedPins;
   });
 }

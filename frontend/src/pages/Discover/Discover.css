@@ -201,6 +201,8 @@
 }
 
 .discover__controls-bar {
+  flex-wrap: wrap;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -278,7 +280,7 @@
   }
 
   .discover__controls-bar .dropdown-select--compact {
-    flex: 1;
+    flex: 1 1 116px;
     min-width: 0;
   }
 

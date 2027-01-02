@@ -1,5 +1,5 @@
 import { config } from "../config.js";
-import { isSeries, searchTitles, seriesTitle, titlePath } from "../utils/media.js";
+import { balancedCatalog, discoverTitles, isSeries, searchTitles, seriesTitle, titlePath } from "../utils/media.js";
 
 // Convert catalog IDs before requesting details and restore app IDs before persistence.
 async function fetchTitle(id, append) {
@@ -130,7 +130,7 @@ function normalizeRegion(region, fallback) {
 
 /** Worldwide TMDB popular — same list for every country (Home / Discover trending). */
 export async function listGlobalPopular() {
-  const data = await tmdbFetch("/movie/popular", { page: 1 });
+  const data = await discoverTitles(tmdbFetch, { sort_by: "popularity.desc", include_adult: false }, 1);
   const movies = data.results.filter((m) => m.poster_path).map(fromTmdbListItem);
   const merged = await mergeCuratedDiscover(movies, GLOBAL_DISCOVER_REGION, { tab: "global" });
   return enrichMoviesFromDb(merged);
@@ -139,7 +139,7 @@ export async function listGlobalPopular() {
 async function discoverMoviesForRegion(discoverParams, { limit = 40, pages = 3 } = {}) {
   const pageNums = Array.from({ length: pages }, (_, i) => i + 1);
   const responses = await Promise.all(
-    pageNums.map((page) => tmdbFetch("/discover/movie", { ...discoverParams, page })),
+    pageNums.map(page => discoverTitles(tmdbFetch, discoverParams, page)),
   );
   const seen = new Set();
   const movies = [];
@@ -148,10 +148,9 @@ async function discoverMoviesForRegion(discoverParams, { limit = 40, pages = 3 }
       if (!raw.poster_path || seen.has(raw.id)) continue;
       seen.add(raw.id);
       movies.push(fromTmdbListItem(raw));
-      if (movies.length >= limit) return movies;
     }
   }
-  return movies;
+  return balancedCatalog(movies, limit);
 }
 
 /** Popular picks for a country — TMDB discover (not global /movie/popular alone). */
