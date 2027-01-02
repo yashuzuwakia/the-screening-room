@@ -24,31 +24,26 @@
    a 720px browser panel has room for four after gutters and the scrollbar. */
 .movie-grid {
   display: grid;
-  gap: 24px clamp(12px, 1.8vw, 18px);
-  grid-template-columns: repeat(auto-fill, minmax(min(clamp(152px, 18vw, 160px), calc(50% - 6px)), 1fr));
+  gap: 24px var(--poster-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--poster-min), 46%), 1fr));
 }
 
 .movie-grid--large {
-  grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 6px)), 1fr));
-  gap: 32px clamp(12px, 2vw, 24px);
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 46%), 1fr));
 }
 
+/* The title and ratings follow the width of their card even inside smaller panels. */
+.movie-grid .movie-card__title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.movie-grid .movie-card__sub { flex-wrap: wrap; gap: 4px 8px; }
+
 @media (max-width: 720px) {
-  .movie-grid { gap: 20px 12px; }
-
-  /* Let long movie names use a second line and keep ratings readable. */
-  .movie-grid .movie-card__title {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .movie-grid .movie-card__sub {
-    flex-wrap: wrap;
-    gap: 4px 8px;
-  }
+  .movie-grid { row-gap: 20px; }
 
   /* Lift on hover is desktop-only; mobile keeps cards flat */
   .movie-card:hover {

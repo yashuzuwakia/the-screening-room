@@ -341,3 +341,15 @@
   .discover-filters form { grid-template-columns: minmax(0,1fr); }
   .discover-filters small { grid-column: auto; }
 }
+
+.discover__tabs-track { scroll-padding-inline: 8px; }
+.discover__tab { min-height: 44px; }
+.discover__controls-bar > * { min-width: 0; }
+@media (max-width: 720px) {
+  .discover__region-note { text-align: left; }
+  .discover__controls-divider { display: none; }
+  .discover-filters summary, .discover-chips button { min-height: 44px; }
+}
+@media (max-height: 500px) {
+  .discover__toolbar { position: static; }
+}

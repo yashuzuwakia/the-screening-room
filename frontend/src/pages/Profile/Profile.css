@@ -153,33 +153,39 @@
 
 .profile__stats {
   list-style: none;
-  margin: 0 0 48px;
+  margin: 0 0 22px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 
 .profile__stat {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 22px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
+  padding: clamp(10px, 1.6vw, 18px) 8px;
+  text-align: center;
+  justify-content: center;
+  overflow-wrap: anywhere;
   background: var(--color-surface);
 }
 
 .profile__stat-value {
   font-family: var(--font-display);
-  font-size: 1.8rem;
+  font-size: clamp(1.05rem, 2.3vw, 1.5rem);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--color-accent);
 }
 
 .profile__stat-label {
   color: var(--color-text-muted);
-  font-size: 0.88rem;
+  font-size: clamp(.78rem, 1.7vw, .88rem);
 }
 
 .profile__section {
@@ -399,4 +405,15 @@
 
 .hidden-find-list__undo {
   flex-shrink: 0;
+}
+
+/* Four statistics fit evenly across a tablet or in two rows on a phone. */
+.profile__section-head { flex-wrap: wrap; gap: 10px; }
+.profile__header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 679px) {
+  .profile__stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .profile .profile__header { align-items: flex-start; gap: 14px; }
+  .profile__section { margin-bottom: 28px; }
+  .profile__admin { flex-direction: column; padding: 16px; }
+  .profile__admin-actions .btn { white-space: normal; }
 }

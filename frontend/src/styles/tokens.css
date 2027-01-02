@@ -9,7 +9,7 @@
 
   --color-text: #f5f5f7;
   --color-text-muted: #a1a1aa;
-  --color-text-subtle: #71717a;
+  --color-text-subtle: #94949f;
 
   --color-accent: #f5c518;
   --color-accent-hover: #ffd43b;
@@ -33,11 +33,14 @@
   --shadow-glow: 0 12px 40px -12px rgba(245, 197, 24, 0.55);
   --shadow-glow-hover: 0 16px 48px -10px rgba(245, 197, 24, 0.65);
 
-  --container-width: 1240px;
+  --container-width: 1440px;
+  --section-space: clamp(26px, 4vw, 52px);
+  --poster-gap: clamp(10px, 1.7vw, 18px);
+  --poster-min: clamp(130px, 18vw, 180px);
   --nav-height: 68px;
   --bottom-nav-height: 0px;
   --shell-inset-bottom: 0px;
-  --page-gutter: clamp(16px, 4vw, 32px);
+  --page-gutter: clamp(16px, 3.2vw, 40px);
   --touch-min: 44px;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

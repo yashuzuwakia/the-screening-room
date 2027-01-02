@@ -87,3 +87,9 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+@media (max-width: 720px) {
+  .watchlist__header { align-items: flex-start; margin-bottom: 20px; }
+  .watchlist__actions { justify-content: flex-start; }
+  .watchlist__actions .btn { white-space: normal; }
+}

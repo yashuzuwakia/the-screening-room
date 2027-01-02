@@ -112,3 +112,11 @@
   .dashboard__tools { gap: 8px; }
   .dashboard__tools select { flex: 1 1 100%; }
 }
+
+.dashboard__tools > *, .dashboard__list li > * { max-width: 100%; }
+.dashboard__actions .btn { white-space: normal; }
+@media (max-width: 660px) {
+  .dashboard__tabs button:last-child:nth-child(odd) { grid-column: 1/-1; }
+  .dashboard__list li > .dashboard__actions { gap: 8px; }
+  .dashboard__pages { gap: 8px; }
+}

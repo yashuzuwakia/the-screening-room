@@ -60,7 +60,7 @@
 
 .community__split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
 }
 
@@ -78,14 +78,6 @@
   .community__title {
     max-width: none;
     font-size: clamp(1.75rem, 8vw, 2.35rem);
-  }
-
-  .community__hero-actions {
-    flex-direction: column;
-  }
-
-  .community__hero-actions .btn {
-    width: 100%;
   }
 
   .community__body {
@@ -207,4 +199,10 @@
   .mood-vote:hover .mood-vote__icon {
     color: var(--color-accent);
   }
+}
+
+.community__split > *, .community__hero-inner > * { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .community__hero-actions { flex-direction: column; }
+  .community__hero-actions .btn { width: 100%; }
 }
