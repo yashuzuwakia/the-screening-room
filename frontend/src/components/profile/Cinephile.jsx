@@ -33,10 +33,10 @@ export default function Cinephile() {
     }
   }
 
-  if (error) return <p role="alert">Couldn’t load quizzes and badges. <button onClick={refresh}>Retry</button></p>;
-  if (!data) return <p role="status">Loading your collection…</p>;
-  const earned = data.badges.filter(badge => badge.count >= badge.goal);
-  const locked = data.badges.filter(badge => badge.count < badge.goal).sort((a,b) => b.count/b.goal - a.count/a.goal);
+  // Keep both controls visible while the API wakes up or refreshes progress.
+  const badges = data?.badges ?? [];
+  const earned = badges.filter(badge => badge.count >= badge.goal);
+  const locked = badges.filter(badge => badge.count < badge.goal).sort((a,b) => b.count/b.goal - a.count/a.goal);
   const groups = { All: [...earned, ...locked], Earned: earned, Locked: locked };
   // Opening one panel closes the other. Keep the account's movies close to the top.
   function expand(key) {
@@ -48,11 +48,14 @@ export default function Cinephile() {
         <Clapperboard size={17}/> Movie quiz <ChevronDown size={15}/>
       </button>
       <button aria-expanded={panel === "badges"} onClick={() => expand("badges")}>
-        <Award size={17}/> Badges <small>{earned.length}/{data.badges.length}</small><ChevronDown size={15}/>
+        <Award size={17}/> Badges {data && <small>{earned.length}/{badges.length}</small>}<ChevronDown size={15}/>
       </button>
     </div>
-    {panel === "quiz" && <QuizRoom games={data.games ?? []} refresh={refresh} />}
-    {panel === "badges" && <div className="cine-list">
+    {panel && !data && (error
+      ? <p role="alert">Couldn’t load quiz progress and badges. <button className="btn btn--secondary btn--sm" onClick={refresh}>Retry</button></p>
+      : <p role="status">Loading quiz progress and badges…</p>)}
+    {data && panel === "quiz" && <QuizRoom games={data.games ?? []} refresh={refresh} />}
+    {data && panel === "badges" && <div className="cine-list">
     <p className="text-muted">Only badges you choose to share appear on your shared lists and playlists.</p>
     <div className="cine-tabs">{Object.keys(groups).map(label =>
       <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label} · {groups[label].length}</button>)}</div>

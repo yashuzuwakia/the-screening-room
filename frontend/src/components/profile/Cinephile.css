@@ -3,7 +3,15 @@
 .cine-bar, .cine-bar button, .cine-tabs, .cine-medal footer, .cine-medal small {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
 }
-.cine-bar { gap: 4px 24px; }
+.cine-bar { gap: 8px; padding-block: 8px; }
+.cine-bar button[aria-expanded] {
+  flex: 1 1 125px; justify-content: center; border-radius: 10px;
+  background: var(--color-surface); color: var(--color-text); font-weight: 600;
+  border: 1px solid var(--color-border-strong);
+}
+.cine-bar button svg:first-child { color: var(--color-accent); }
+.cine-bar button[aria-expanded=true], .cine-bar button[aria-expanded]:hover { border-color: var(--color-accent-border); }
+.cinephile > p { margin: 12px 0; }
 .cine-bar button, .cine-tabs button, .cine-medal button { min-height: 44px; font-size: .86rem; color: var(--color-text-muted); }
 .cine-bar button[aria-expanded=true], .cine-tabs button[aria-pressed=true], .cine-ticket b,
 .cine-medal small:has(svg), .cine-medal button[aria-pressed=true] { color: var(--color-accent); }
