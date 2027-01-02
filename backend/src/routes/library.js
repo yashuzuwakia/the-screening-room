@@ -5,6 +5,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { prisma } from "../lib/prisma.js";
 import { tmdbFetch } from "../lib/tmdb.js";
 import { titlePath } from "../utils/media.js";
+import { sharedBadges } from "../services/quiz.js";
 import { watchHistory } from "../services/watchHistory.js";
 import { changeHistory, conflict, snapshot, undoRemoval } from "../services/library.js";
 
@@ -19,9 +20,9 @@ function parse(schema, input) {
 router.use((req,res,next) => { res.set("Cache-Control", "private, no-store"); next(); });
 router.post("/open", async (req,res) => {
   const token = parse(tokenSchema, req.body?.token);
-  const [list] = await prisma.$queryRaw`SELECT name,movies FROM library_private.lists WHERE token=${token}::uuid`;
+  const [list] = await prisma.$queryRaw`SELECT name,movies,owner_id FROM library_private.lists WHERE token=${token}::uuid`;
   if (!list) return res.sendStatus(404);
-  res.json(list);
+  res.json({ name: list.name, movies: list.movies, badges: await sharedBadges(list.owner_id) });
 });
 router.use(requireAuth);
 router.post("/change", async (req,res) => {

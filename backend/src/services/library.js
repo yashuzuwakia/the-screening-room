@@ -7,6 +7,13 @@ import { hasReview } from "./watchHistory.js";
 export async function prepareLibrary() {
   await prisma.$transaction(async db => {
     await db.$executeRaw`CREATE SCHEMA IF NOT EXISTS library_private`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.quiz_rounds (
+      member text REFERENCES public.users(id) ON DELETE CASCADE, week date NOT NULL,
+      questions jsonb NOT NULL, answers integer[] NOT NULL DEFAULT '{}',
+      PRIMARY KEY(member, week))`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.badge_choices (
+      member text REFERENCES public.users(id) ON DELETE CASCADE, badge text NOT NULL,
+      PRIMARY KEY(member, badge))`;
     await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.articles (
       id uuid PRIMARY KEY, author text REFERENCES public.users(id) ON DELETE CASCADE,
       content jsonb NOT NULL, revision integer NOT NULL DEFAULT 1,

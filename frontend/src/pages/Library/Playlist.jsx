@@ -202,6 +202,7 @@ function Detail({ list, signed }) {
         <div>
           <span className="eyebrow">{list.visibility} playlist</span>
           <h1>{list.name}</h1>
+          {list.badges?.map(name => <span className="chip chip--neutral" key={name}>{name}</span>)}
           {list.creator && <strong>By {list.creator}</strong>}{" "}
           {list.stats && <span> · {list.watched} films watched</span>}
           {list.description && <p>{list.description}</p>}

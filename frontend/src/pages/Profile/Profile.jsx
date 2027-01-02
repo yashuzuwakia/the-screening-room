@@ -1,4 +1,5 @@
 import PageLoader from "../../components/common/PageLoader";
+import Cinephile from "../../components/profile/Cinephile";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import {
@@ -64,6 +65,7 @@ export default function Profile() {
     name,
     email,
     isHydrating,
+    userId,
     avatarUrl,
     createdAt,
     useApi,
@@ -150,6 +152,7 @@ export default function Profile() {
         ))}
       </ul>
 
+      {useApi && <Cinephile key={userId} />}
       {useApi ? <AccountMovies key={email} /> : <HiddenFromFindSection />}
       <section className="profile__section">
         <div className="profile__section-head">

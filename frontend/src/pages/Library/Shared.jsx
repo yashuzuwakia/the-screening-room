@@ -14,6 +14,7 @@ export default function Shared() {
   return <main className="container page library">
     <span className="eyebrow">Shared movie list</span>
     <h1>{data?.name || (error ? "List unavailable" : "Loading list…")}</h1>
+    {data?.badges?.map(name => <span className="chip chip--neutral" key={name}>{name}</span>)}
     {error && <p role="alert">Check your link. The owner may have revoked it.</p>}
     {data && <div className="film-grid">{data.movies.map(m =>
       <article key={m.id}>

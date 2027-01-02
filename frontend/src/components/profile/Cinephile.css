@@ -1,0 +1,58 @@
+.cinephile {
+  margin-block: 32px;
+  overflow-wrap: anywhere;
+}
+
+.weekly, .cinephile__badges article {
+  padding: clamp(16px, 3vw, 28px);
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.weekly {
+  background: linear-gradient(115deg, var(--color-accent-soft), transparent 75%), var(--color-surface);
+  margin-bottom: 26px;
+  border-color: var(--color-accent-border);
+}
+
+.weekly header, .weekly h2, .cinephile__badges :is(h3, label, small) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.weekly header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.weekly header button, .weekly a, .weekly svg, .cinephile__badges .earned svg {
+  color: var(--color-accent);
+}
+
+.weekly > .btn { justify-self: start; }
+.weekly .btn { white-space: normal; min-height: 44px; }
+.weekly__options, .cinephile__badges {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+}
+
+.weekly__answer {
+  padding: 15px 0;
+  line-height: 1.65;
+  border-top: 1px solid var(--color-border);
+}
+
+.cinephile__badges { margin-top: 16px; }
+.cinephile__badges article { grid-template-rows: auto 1fr auto auto; }
+.cinephile__badges .earned { border-color: var(--color-accent-border); }
+.cinephile__badges progress { height: 8px; width: 100%; }
+.cinephile__badges :is(progress, input) { accent-color: var(--color-accent); }
+.cinephile__badges input { width: 18px; height: 18px; }
+.cinephile__badges label { cursor: pointer; font-size: .9rem; }
+.cinephile :is(p, small) { color: var(--color-text-muted); line-height: 1.6; }

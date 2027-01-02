@@ -7,6 +7,7 @@ import { watchHistory } from "../services/watchHistory.js";
 import { upsertMovieFromTmdb } from "../services/movieSync.js";
 import { fromDbMovie } from "../utils/movieDto.js";
 import { conflict } from "../services/library.js";
+import { sharedBadges } from "../services/quiz.js";
 import { preview, cover } from "../services/playlistPreview.js";
 
 const router = Router();
@@ -68,13 +69,13 @@ router.get("/:id/cover", cover);
 router.get("/:id", optionalAuth, async (req, res) => {
   const user = req.user?.id ?? "";
   const [row] =
-    await prisma.$queryRaw`SELECT id,visibility,updated,revision,content,owner_id=${user} AS mine,
+    await prisma.$queryRaw`SELECT id,visibility,updated,revision,content,owner_id,owner_id=${user} AS mine,
     EXISTS(SELECT 1 FROM library_private.bookmarks WHERE playlist=p.id AND viewer=${user}) AS saved,
     (SELECT count(*)::int FROM library_private.bookmarks WHERE playlist=p.id) AS saves
     FROM library_private.playlists p WHERE id=${req.params.id}::uuid AND (visibility!='private' OR owner_id=${user})`;
   if (!row) return res.sendStatus(404);
-  const { content, ...meta } = row;
-  res.json({ ...meta, ...content });
+  const { content, owner_id, ...meta } = row;
+  res.json({ ...meta, ...content, badges: await sharedBadges(owner_id) });
 });
 
 /** Validate a draft, resolve trusted movie data and publish one atomic revision. */

@@ -1,6 +1,7 @@
 import libraryRoutes from "./routes/library.js";
 import playlists from "./routes/playlists.js";
 import spotlight from "./routes/spotlight.js";
+import quiz from "./routes/quiz.js";
 import express from "express";
 import { optionalAuth } from "./middleware/auth.js";
 import { describeMovie } from "./services/plotSearch.js";
@@ -72,6 +73,7 @@ export function createApp() {
   app.use("/api/library", libraryRoutes);
   app.use("/api/playlists", playlists);
   app.use("/api/spotlight", spotlight);
+  app.use("/api/quiz", quiz);
   app.use("/api/seen", seenRoutes);
   app.use("/api/recommendations", recommendationRoutes);
   app.use("/api/community", communityRoutes);
