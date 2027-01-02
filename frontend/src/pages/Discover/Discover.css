@@ -115,6 +115,59 @@
 }
 
 /* Country + sort (above grid, not in sticky bar) */
+.discover-shelf {
+  margin-bottom: 32px;
+}
+
+.discover-shelf p {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.discover-shelf__row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(154px, 16vw, 190px);
+  gap: 16px;
+  overflow-x: auto;
+  padding: 16px 0;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.discover-shelf__row > div {
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.discover-shelf__filters,
+.discover-shelf__release,
+.discover-shelf__release a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.discover-shelf__filters {
+  margin-top: 14px;
+}
+
+.discover-shelf__release {
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
+.discover-shelf__release a {
+  color: var(--color-accent);
+  gap: 3px;
+}
+
+.discover-shelf__grid-title {
+  margin-bottom: 16px;
+}
+
 .discover__controls {
   display: flex;
   flex-direction: column;

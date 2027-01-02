@@ -3,7 +3,7 @@ import { config } from "../config.js";
 const API_BASE = "https://api.themoviedb.org/3";
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 
-const cache = new Map();
+const sessionCache = new Map();
 
 export class TmdbError extends Error {
   constructor(message, status) {
@@ -17,7 +17,7 @@ export function tmdbImage(path, size = "w500") {
   return path ? `${IMAGE_BASE}/${size}${path}` : null;
 }
 
-export async function tmdbFetch(path, params = {}) {
+export async function tmdbFetch(path, params = {}, cache = sessionCache) {
   if (!config.tmdbApiKey) {
     throw new TmdbError("TMDB_API_KEY is not configured on the server", 503);
   }

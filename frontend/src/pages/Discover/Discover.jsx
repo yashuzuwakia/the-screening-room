@@ -22,6 +22,7 @@ import EmptyState from "../../components/common/EmptyState";
 import { useMovieList } from "../../hooks/useMovies";
 import { useProfile } from "../../hooks/useProfile";
 import DropdownSelect from "../../components/common/DropdownSelect";
+import DiscoverShelves from "./DiscoverShelves";
 import { REGIONS } from "../../constants/regions";
 import DiscoverCurateBar from "../../components/discover/DiscoverCurateBar";
 import DiscoverCurateGrid from "../../components/discover/DiscoverCurateGrid";
@@ -228,8 +229,7 @@ export default function Discover() {
             Country setting: <strong>{watchRegionMeta.label}</strong> {watchRegionMeta.flag} — affects{" "}
             <button type="button" className="discover__region-link" onClick={() => updateParams({ tab: "local" })}>
               Your country
-            </button>{" "}
-            and genre tabs (not Global).
+            </button>, genre tabs and Coming Soon.
           </p>
           <div className="discover__controls-bar" role="group" aria-label="Refine results">
             <DropdownSelect
@@ -252,6 +252,9 @@ export default function Discover() {
             />
           </div>
         </div>
+        {activeTab.id === "trending" && !curateMode && (
+          <DiscoverShelves region={watchRegion} country={watchRegionMeta.label} />
+        )}
         {canCurate && (
           <DiscoverCurateBar
             enabled={curateMode}

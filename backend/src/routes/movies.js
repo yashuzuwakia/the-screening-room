@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getComingSoon, getLastYear } from "../services/discoverShelves.js";
 import {
   getMovieDetails,
   listByGenre,
@@ -33,6 +34,25 @@ router.get("/trending", async (req, res, next) => {
 router.get("/popular", async (req, res, next) => {
   try {
     res.json({ movies: await listGlobalPopular(), scope: "global" });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Keep the shelves independent so a slow trailer lookup never blocks rankings.
+router.get("/shelves/:kind", async (req, res, next) => {
+  const query = z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("upcoming"), region: z.string().regex(/^[A-Z]{2}$/) }),
+    z.object({
+      kind: z.literal("best"),
+      language: z.string().regex(/^[a-z]{2}$/).optional(),
+      genre: z.string().regex(/^\d{1,5}$/).optional(),
+    }),
+  ]).safeParse({ ...req.query, kind: req.params.kind });
+  if (!query.success) return res.status(400).json({ error: "Invalid shelf filters" });
+  try {
+    const filters = query.data;
+    res.json(filters.kind === "upcoming" ? await getComingSoon(filters.region) : await getLastYear(filters));
   } catch (error) {
     next(error);
   }
