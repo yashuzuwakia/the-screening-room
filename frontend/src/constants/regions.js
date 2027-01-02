@@ -20,7 +20,7 @@ export const REGIONS = [
 export const DEFAULT_WATCH_REGION =
   import.meta.env.VITE_WATCH_REGION?.trim().toUpperCase() || inferRegionFromLocale() || "US";
 
-// Resolve a region code to its display metadata.
+// Look up the country name and flag for a region code.
 export function getRegion(code) {
   const upper = code?.toUpperCase();
   return REGIONS.find((r) => r.code === upper) ?? { code: upper || "US", label: upper || "your region", flag: "🌍" };

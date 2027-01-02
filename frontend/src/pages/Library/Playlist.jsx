@@ -280,7 +280,7 @@ export default function Playlist() {
   const editing = id === "new" || params.has("edit");
   const { isSignedIn, isHydrating, email } = useProfile();
   const [version, update] = useState(0);
-  // Wait for session hydration before attempting to open a private playlist.
+  // Wait until the app knows who is signed in before deciding whether this playlist is private to someone else.
   const load = useCallback(
     async (signal) => {
       if (isHydrating) return null;

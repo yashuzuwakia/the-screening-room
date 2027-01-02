@@ -5,7 +5,7 @@ function requireApi() {
   if (!isApiMode()) throw new Error("Admin tools require the backend (set VITE_USE_API=true).");
 }
 
-// List featured titles in the selected scope.
+// List featured titles in the chosen country and tab.
 export async function listDiscoverPins(params = {}) {
   requireApi();
   const query = new URLSearchParams();
@@ -22,7 +22,7 @@ export async function createDiscoverPin(body) {
   return apiFetch("/admin/discover-pins", { method: "POST", body });
 }
 
-// Submit the desired order and the previously observed IDs for conflict detection.
+// Send both the new order and the order the admin saw. The server compares them to detect changes made in another tab.
 export async function reorderDiscoverPins(body) {
   requireApi();
   return apiFetch("/admin/discover-pins/reorder", { method: "POST", body });
@@ -54,7 +54,7 @@ export async function adminSearchMovies(q, year, signal) {
   return apiFetch(`/admin/movies/search?${params.toString()}`, { signal });
 }
 
-// Load exclusion records for the selected catalog scope.
+// Load exclusion records for the chosen country and tab.
 export async function listDiscoverExclusions(params = {}) {
   requireApi();
   const query = new URLSearchParams();

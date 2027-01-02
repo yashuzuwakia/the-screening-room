@@ -15,14 +15,14 @@ const postSelect = {
   _count: { select: { replies: { where: { deletedAt: null } }, likes: true } },
 };
 
-// Derive a short discussion heading from the comment.
+// Create a short discussion heading from the comment.
 function autoTitleFromBody(body) {
   const trimmed = body.trim().replace(/\s+/g, " ");
   if (trimmed.length <= 96) return trimmed;
   return `${trimmed.slice(0, 93)}…`;
 }
 
-// Load threads scoped to one TMDB title.
+// Load discussions for this movie or series only.
 export async function listPostsByMovie(tmdbId, { cursor, take = 20 } = {}) {
   await ensureMoviesSynced([tmdbId]);
   const movie = await prisma.movie.findUnique({
@@ -151,7 +151,7 @@ export async function getPost(postId, viewerUserId = null) {
   };
 }
 
-// Persist a new discussion under its author.
+// Save a new discussion under its author.
 export async function createPost(
   userId,
   { title, body, mediaUrls = [], type = "discussion", movieTmdbId = null },

@@ -61,7 +61,7 @@ router.get("/", optionalAuth, async (req, res) => {
   res.json(rows);
 });
 
-// Resolve publication status before loading any discussion.
+// Check whether the article is published before loading any discussion.
 router.get("/:id", optionalAuth, async (req, res) => {
   const { id } = req.params;
   const viewer = req.user?.id ?? null;
@@ -84,7 +84,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
   res.json({ ...row, comments });
 });
 
-// Client-generated IDs and revision checks prevent duplicate posts and lost edits.
+// Reuse the draft ID if a save is retried. Compare version numbers so an older tab cannot overwrite newer edits.
 router.put("/:id", requireAuth, requireAdmin, async (req, res) => {
   const { id } = req.params;
   const { content, publish, revision } = submission.parse(req.body);
@@ -135,7 +135,7 @@ async function onPublished(id, action) {
   });
 }
 
-// Record the authenticated viewer's reaction.
+// Record the signed-in viewer's reaction.
 router.put("/:id/reaction", requireAuth, async (req, res) => {
   const { id } = req.params;
   const { liked, saved, vote, revision } = reaction.parse(req.body);

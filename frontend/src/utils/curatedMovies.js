@@ -35,7 +35,7 @@ async function movieFromTmdbId(tmdbId) {
   }
 }
 
-// Resolve static entries in rank order and skip unavailable movies.
+// Load static entries in rank order and skip unavailable movies.
 async function resolveCuratedEntries(entries = []) {
   const sorted = [...entries].sort((a, b) => (a.position ?? 999) - (b.position ?? 999));
   const resolved = [];

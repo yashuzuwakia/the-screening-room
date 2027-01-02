@@ -80,7 +80,7 @@ router.get("/:id", optionalAuth, async (req, res) => {
   res.json({ ...meta, ...content, badges: await sharedBadges(owner_id) });
 });
 
-/** Validate a draft, resolve trusted movie data and publish one atomic revision. */
+/** Check the draft, look up movie details on the server and save the whole playlist in one step. If a check fails, keep the previous version. */
 async function write(req, res) {
   const parsed = schema.safeParse(req.body);
   if (!parsed.success || (req.params.id && !parsed.data.revision))
@@ -142,7 +142,7 @@ async function write(req, res) {
       }
       await db.$executeRaw`DELETE FROM library_private.playlists WHERE id=${old}::uuid`;
     }
-    // Serialize new collections per account to enforce the free-tier storage cap.
+    // Check one new list at a time for each account. Otherwise two simultaneous saves could both take the last available spot.
     if (!old) {
       await db.$queryRaw`SELECT id FROM public.users WHERE id=${owner} FOR UPDATE`;
       const [usage] =
@@ -156,7 +156,7 @@ async function write(req, res) {
   });
   res.json({ id });
 }
-// Use the same validation path for new and edited playlists.
+// Run the same checks when creating and editing a playlist so both paths enforce the same limits.
 router.post("/", requireAuth, write);
 // Apply the shared writer to an existing playlist ID.
 router.put("/:id", requireAuth, write);

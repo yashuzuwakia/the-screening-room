@@ -7,17 +7,17 @@ import {
 
 const MAX_PINS_PER_SLOT = 20;
 
-// All writers for one list share a transaction-scoped lock.
+// Only one request may change this Discover list at a time. PostgreSQL releases the lock when the edit finishes or fails.
 export async function lockDiscoverSlot(tx, slot) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${JSON.stringify(slot)}))`;
 }
 
-// Normalize the list identity before querying pins.
+// Use the same country and genre rules for every request that reads or changes featured titles.
 function slotWhere(data) {
   return resolveCurationSlot(data);
 }
 
-// Recover the affected list from a persisted pin.
+// Recover the affected list from a saved pin.
 function slotWhereFromPin(pin) {
   return slotWhere({ region: pin.region, listKind: pin.listKind, genreId: pin.genreId });
 }
@@ -63,7 +63,7 @@ function insertAtPosition(sortedPins, pin, targetPosition, { replaceTmdbId } = {
 
 const pinInclude = { createdBy: { select: { displayName: true, email: true } } };
 
-// Fetch pins matching the admin's scope filters.
+// Fetch pins matching the country and tab the admin chose.
 export async function listDiscoverPins({ region, listKind, genreId, activeOnly = false } = {}) {
   const where = {};
   if (region) where.region = region.toUpperCase();
@@ -78,7 +78,7 @@ export async function listDiscoverPins({ region, listKind, genreId, activeOnly =
   });
 }
 
-// Join local title metadata to admin rows.
+// Join local title details to admin rows.
 export async function enrichPinsWithTitles(pins) {
   if (!pins?.length) return [];
   const tmdbIds = [...new Set(pins.map((p) => p.tmdbId))];
@@ -183,7 +183,7 @@ export async function createDiscoverPin(userId, data) {
   });
 }
 
-// Move or edit a pin within its original list.
+// Update a featured title only in the list it came from. Its position in other countries stays unchanged.
 export async function updateDiscoverPin(id, data) {
   return prisma.$transaction(async (tx) => {
     const current = await tx.discoverPin.findUnique({ where: { id } });
@@ -235,7 +235,7 @@ export async function deleteDiscoverPin(id) {
   });
 }
 
-/** Remove all featured pins for a list slot — Discover falls back to TMDB order. */
+/** Clear the featured order for this tab and country. The regular catalog and the viewer's chosen sort take over. */
 export async function resetDiscoverPins(data) {
   const slot = slotWhere(data);
   const { listKind, genreId } = slot;
@@ -257,7 +257,7 @@ export async function resetDiscoverPins(data) {
   return { deleted: result.count };
 }
 
-/** Set featured order: first N TMDB ids become pins at ranks 1..N for this list slot. */
+/** Use the order sent by the admin. The first movie ID becomes position 1, the next position 2, and so on. */
 export async function reorderDiscoverPins(userId, data) {
   const slot = slotWhere(data);
   const { listKind, genreId } = slot;
@@ -284,7 +284,7 @@ export async function reorderDiscoverPins(userId, data) {
   }
 
   return prisma.$transaction(async (tx) => {
-    // Serialize edits to the same list, then reject stale drafts before replacing its pins.
+    // Wait for other saves to finish. If another admin changed the order since this page loaded, reject this edit to protect their work.
     await lockDiscoverSlot(tx, slot);
     const existing = await loadSlotPins(tx, slot);
     const current = existing.filter(pin => pin.active).map(pin => pin.tmdbId);
@@ -297,7 +297,7 @@ export async function reorderDiscoverPins(userId, data) {
     if (excluded) {
       throw Object.assign(new Error("Restore hidden titles before featuring them."), { status: 409 });
     }
-    // Batch writes keep the transaction short on hosted Postgres.
+    // Save the ordered pins together instead of making a separate database trip for every position.
     const orderedPins = unique.map((tmdbId, index) => {
       const prior = existing.find(pin => pin.tmdbId === tmdbId);
       return {

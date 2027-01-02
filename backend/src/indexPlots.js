@@ -19,9 +19,9 @@ async function discover(params, tv = false) {
   return ids;
 }
 
-// Claim a time slot before spending the shared embedding budget.
+// Only one worker can claim the next batch. Other workers exit before calling Gemini.
 async function indexBatch() {
-  // A claim marks the start of an attempt, even when the budget check later stops it.
+  // The dashboard shows when this job started. It can still stop here without adding any titles if today's allowance is gone.
   const [claim] = await prisma.$queryRaw`
     INSERT INTO movie_search.schedule(job) VALUES ('plots')
     ON CONFLICT(job) DO UPDATE SET started=now(), batch=movie_search.schedule.batch+1

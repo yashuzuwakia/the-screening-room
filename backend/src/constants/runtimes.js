@@ -5,5 +5,5 @@ export const RUNTIMES = [
   { id: "any", maxMinutes: null },
 ];
 
-// Resolve a duration preference to its runtime bounds.
+// Look up the shortest and longest runtimes for the selected duration.
 export const getRuntimeOption = (id) => RUNTIMES.find((r) => r.id === id);

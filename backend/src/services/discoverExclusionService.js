@@ -6,7 +6,7 @@ import {
 } from "../constants/discoverCuration.js";
 import { enrichPinsWithTitles, lockDiscoverSlot } from "./discoverPinService.js";
 
-// Derive the same list key used by featured titles.
+// Use the same country, tab and genre as featured titles so hiding a movie affects only the intended list.
 function slotWhere(data) {
   return resolveCurationSlot(data);
 }

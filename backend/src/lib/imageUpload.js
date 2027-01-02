@@ -51,7 +51,7 @@ const MIME_TO_EXT = {
   "image/x-png": ".png",
 };
 
-// Choose the file extension from the accepted content type.
+// Use the checked image format for the filename. The original filename may have a misleading extension.
 export function extFromMime(mimeType, name) {
   const normalized = mimeType.toLowerCase().split(";")[0].trim();
   if (MIME_TO_EXT[normalized]) return MIME_TO_EXT[normalized];

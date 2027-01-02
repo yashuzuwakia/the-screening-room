@@ -203,12 +203,12 @@ router.post("/verify-email", limitAuth(15), async (req, res, next) => {
   }
 });
 
-// Return the authenticated account's public fields.
+// Return the signed-in account's public fields.
 router.get("/me", requireAuth, (req, res) => {
   res.json({ user: toPublicUser(req.user) });
 });
 
-// Restrict edits to the authenticated profile.
+// Restrict edits to the signed-in profile.
 router.patch("/me", requireAuth, async (req, res, next) => {
   try {
     const body = profilePatchSchema.parse(req.body);

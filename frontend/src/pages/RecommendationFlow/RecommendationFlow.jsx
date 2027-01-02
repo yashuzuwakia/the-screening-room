@@ -57,7 +57,7 @@ function OptionCard({ selected, onClick, className = "", children }) {
   );
 }
 
-// Resolve the branding for a streaming service.
+// Choose the logo for a streaming service.
 function PlatformMark({ platform }) {
   const Icon = platform.Icon;
   const [failed, setFailed] = useState(false);

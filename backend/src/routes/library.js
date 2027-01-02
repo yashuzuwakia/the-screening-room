@@ -12,7 +12,7 @@ import { changeHistory, conflict, snapshot, undoRemoval } from "../services/libr
 const router = Router();
 const tokenSchema = z.string().uuid();
 const id = z.number().int().positive().max(2147483647);
-// Validate library input before passing it to persistence helpers.
+// Validate library input before passing it to database functions.
 function parse(schema, input) {
   const result = schema.safeParse(input);
   if (!result.success) throw Object.assign(new Error("Invalid library request"), { status: 400 });
@@ -20,7 +20,7 @@ function parse(schema, input) {
 }
 // Keep private history and link responses out of caches.
 router.use((req,res,next) => { res.set("Cache-Control", "private, no-store"); next(); });
-// Resolve an incoming shared list before the account-only routes.
+// Let guests open a valid shared list before the routes that require sign-in.
 router.post("/open", async (req,res) => {
   const token = parse(tokenSchema, req.body?.token);
   const [list] = await prisma.$queryRaw`SELECT name,movies,owner_id FROM library_private.lists WHERE token=${token}::uuid`;

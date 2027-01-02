@@ -26,7 +26,7 @@ async function prepareSearch() {
   }
 }
 
-// Initialize dependencies and start the HTTP listener.
+// Connect to the database before accepting requests so the first visitor can use account features immediately.
 async function start() {
   try {
     await prisma.$connect();

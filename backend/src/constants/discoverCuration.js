@@ -1,7 +1,7 @@
 /** Region code for the Discover “Global” tab (not a real ISO country). */
 export const GLOBAL_DISCOVER_REGION = "GL";
 
-// Map incoming list names to supported scopes.
+// Identify whether the request targets worldwide picks, a country or a single genre.
 export function normalizeListKind(listKind) {
   if (listKind === "genre") return "genre";
   if (listKind === "global") return "global";

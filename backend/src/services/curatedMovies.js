@@ -19,7 +19,7 @@ function applyOverrides(movie, entry) {
   return next;
 }
 
-// Resolve a missing pin from the correct film or TV endpoint.
+// Load missing details for a featured title from the correct film or TV endpoint.
 async function movieFromTmdbId(tmdbId) {
   const id = Number(tmdbId);
   if (!Number.isFinite(id) || id <= 0) return null;

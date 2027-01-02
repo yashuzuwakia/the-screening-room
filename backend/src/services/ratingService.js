@@ -2,7 +2,7 @@ import { prisma } from "../lib/prisma.js";
 import { ensureMoviesSynced } from "./movieSync.js";
 import { fromDbMovie } from "../utils/movieDto.js";
 
-// Recompute the aggregate shown to other viewers.
+// Recompute the community rating shown to other viewers.
 export async function refreshCommunityStats(movieId, db = prisma) {
   const agg = await db.rating.aggregate({
     where: { movieId },
@@ -47,7 +47,7 @@ export async function setRating(userId, tmdbId, score, review = null) {
   };
 }
 
-// Remove the viewer's score and refresh the aggregate.
+// Remove the viewer's score and refresh the community rating.
 export async function deleteRating(userId, tmdbId) {
   const movie = await prisma.movie.findUnique({ where: { tmdbId } });
   if (!movie) return null;

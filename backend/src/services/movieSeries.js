@@ -35,7 +35,7 @@ export async function readSeries(id, userId) {
   };
 }
 
-// Fetch before opening the transaction. Unique keys make simultaneous saves safe.
+// Finish remote lookups before locking database rows. A unique key prevents two requests from saving the same item twice.
 export async function saveSeries(id, userId) {
   const { parts } = await collection(id);
   if (parts.length < 2) return { count: 0 };

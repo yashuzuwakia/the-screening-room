@@ -58,7 +58,7 @@ router.delete("/bulk", async (req, res, next) => {
   }
 });
 
-// Remove one entry by external title ID.
+// Remove one entry by TMDB title ID.
 router.delete("/:tmdbId", async (req, res, next) => {
   try {
     await removeFromWatchlist(req.user.id, Number(req.params.tmdbId));

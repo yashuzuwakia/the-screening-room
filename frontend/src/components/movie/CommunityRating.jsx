@@ -29,7 +29,7 @@ export default function CommunityRating({
 
   if (!isApiMode()) return null;
 
-  // Propagate updated aggregate data to the surrounding view.
+  // Update the parent page with the new community rating so the card and details agree.
   const applyCrowd = (rating, count) => {
     onCommunityChange?.({ communityRating: rating, communityCount: count ?? 0 });
   };
@@ -37,7 +37,7 @@ export default function CommunityRating({
   const crowdLabel = communityVerdictLabel(communityRating);
   const crowdVerdict = verdictFromRating({ score: communityRating });
 
-  // Persist a verdict selection and reflect the result.
+  // Save a verdict selection and reflect the result.
   const handlePick = async (verdictId) => {
     if (!isSignedIn) return requestLogin("verdict");
     if (pending.current || verdictId === userVerdictId) return;

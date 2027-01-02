@@ -13,7 +13,7 @@ export function useResultsRecommendations(prefs, excludeIds) {
   const { watchRegion } = useProfile();
   const [{ batch, excluded }, setBatch] = useState(() => ({ batch: 0, excluded: excludeIds.slice(-500) }));
 
-  // Resolve the picks for this results session.
+  // Load the picks for this results session.
   const fetcher = useCallback(() => {
     return getRecommendations({
       ...prefs,

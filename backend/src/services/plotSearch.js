@@ -16,7 +16,7 @@ async function gemini(method, body, timeout = 15000) {
   return response.json();
 }
 
-// Validate all 768 dimensions before serializing a database vector.
+// PostgreSQL expects exactly 768 numbers for a plot. Reject missing or invalid values before building the database input.
 export async function embed(text) {
   const data = await gemini("gemini-embedding-2:embedContent", {
     model: "models/gemini-embedding-2", content: { parts: [{ text }] }, outputDimensionality: 768,
@@ -26,7 +26,7 @@ export async function embed(text) {
   return JSON.stringify(values);
 }
 
-// Accept model picks only from the supplied candidate set.
+// Ignore invented titles and duplicate picks. Every returned ID must belong to the list we sent to Gemini.
 export async function rank(query, movies, timeout) {
   const data = await gemini("gemini-3.1-flash-lite:generateContent", {
     contents: [{ parts: [{ text: [
@@ -68,9 +68,9 @@ export function searchTerms(query) {
   const terms = new Set([...clues(query), ...concepts(query).flat()]);
   return [...terms].slice(0, 32).join(" | ");
 }
-// Preserve strong clue matches when the reranker misses them.
+// Keep films that closely match the viewer's description even if Gemini leaves them out of its shortlist.
 export async function selectMatches(query, movies, rerank = rank) {
-  // Protect direct plot evidence even when a film has no vector yet.
+  // Keep a close match to the typed clues even if the film has not been added to the AI search index.
   const direct = movies.filter(m => m.direct).slice(0, 3);
   const candidates = movies.map(({ id, title, overview, context }) => ({
     id, title, overview, context, format: isSeries(id) ? "series" : "movie",
@@ -89,7 +89,7 @@ export async function selectMatches(query, movies, rerank = rank) {
 }
 setInterval(() => attempts.clear(), 60000).unref();
 
-// Combine text and vector retrieval with request limits and cached results.
+// Find films by both their words and their meaning. Reuse guest results, but keep each member's personalized matches separate.
 export async function describeMovie(req, res) {
   const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
   if (query.length < 8 || query.length > 500) return res.status(400).json({ error: "Enter 8 to 500 characters." });
@@ -103,7 +103,7 @@ export async function describeMovie(req, res) {
     const cacheKey = query.toLowerCase().replace(/\s+/g, " ");
     const hit = !userId && cache.get(cacheKey);
     if (hit && hit.until > Date.now()) return res.json({ results: hit.results });
-    // If embedding fails, literal clues can still match overviews outside the vector index.
+    // Gemini may be offline. Keep looking for matching words in movie summaries even when we cannot compare their meaning.
     const vector = await embed(query).catch(() => null);
     const terms = searchTerms(query);
     const phrase = plotPhrase(query);

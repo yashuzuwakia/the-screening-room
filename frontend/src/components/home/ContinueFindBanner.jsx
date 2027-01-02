@@ -17,7 +17,7 @@ export default function ContinueFindBanner() {
   const refresh = useCallback(() => setDraft(loadFindDraft()), []);
 
   useEffect(() => {
-    // React to persisted changes from another tab.
+    // React to saved changes from another tab.
     const onStorage = (event) => {
       if (event.key === FIND_DRAFT_STORAGE_KEY) refresh();
     };

@@ -46,7 +46,7 @@ export default function WatchlistProvider({ children }) {
     return () => controller.abort();
   }, [token, revision]);
 
-  // Check membership by catalog ID.
+  // Check whether this title's ID is already saved. Different movies can have the same name.
   const has = (id) => items.some((item) => item.id === id);
 
   // Save a title in the active collection.

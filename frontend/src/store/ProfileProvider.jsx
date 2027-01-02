@@ -26,11 +26,11 @@ const EMPTY_PROFILE = {
   createdAt: null,
   recentSearches: [],
   watchRegion: DEFAULT_WATCH_REGION,
-  /** Set when user picks a country in Discover (avoid fetchMe racing over it). */
+  /** Remember a manual country selection so a slower profile request cannot overwrite it. */
   watchRegionTouched: false,
 };
 
-// Coordinate local profile data with authenticated account state.
+// Coordinate local profile data with signed-in account state.
 export default function ProfileProvider({ children }) {
   const [profile, setProfile] = useLocalStorage(STORAGE_KEY, EMPTY_PROFILE);
   const [initialToken] = useState(() => isApiMode() && getAuthToken());
@@ -82,7 +82,7 @@ export default function ProfileProvider({ children }) {
     setProfile((current) => ({ ...current, name: name.trim(), watchRegion: next }));
   };
 
-  // Apply a server-authenticated session.
+  // Update the profile after the server confirms sign-in.
   const signInWithApi = async (credentials, mode) => {
     if (mode === "register") return registerUser(credentials);
     const result = mode === "google" ? await loginWithGoogle(credentials) : await loginUser(credentials);
@@ -172,10 +172,10 @@ export default function ProfileProvider({ children }) {
     }));
   };
 
-  // Reconcile returned user fields with existing profile state.
+  // Merge the fields returned by the server without dropping local preferences that were missing from the response.
   const mergeUser = (user) => applyUser(user);
 
-  // Persist edits using the active profile mode.
+  // Save edits using the current local or online account settings.
   const saveProfile = async (patch) => {
     if (isApiMode() && getAuthToken()) {
       const user = await updateUserProfile(patch);

@@ -16,7 +16,7 @@ export class TmdbError extends Error {
 // Requests are cached per URL for the session so navigating back and forth doesn't refetch.
 const cache = new Map();
 
-// Prepare the TMDB query and manage request reuse.
+// Build the movie lookup URL and let matching requests share a result to avoid unnecessary calls.
 export function tmdbFetch(path, params = {}, { signal } = {}) {
   if (!isTmdbConfigured) {
     return Promise.reject(new TmdbError("TMDB API key is not configured", 0));

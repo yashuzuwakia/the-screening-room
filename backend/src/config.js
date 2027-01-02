@@ -1,4 +1,4 @@
-// Resolve environment settings once for the API and its dependencies.
+// Read environment settings once for the API and its dependencies.
 import "dotenv/config";
 
 const required = ["DATABASE_URL", "JWT_SECRET"];

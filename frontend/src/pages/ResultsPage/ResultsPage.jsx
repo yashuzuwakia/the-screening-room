@@ -409,7 +409,7 @@ function ResultsView({ search, prefs, resumeLast }) {
   );
 }
 
-// Resolve search preferences and mount the matching results session.
+// Read the preferences from the link and open matching results.
 export default function ResultsPage() {
   const { search } = useLocation();
   const params = new URLSearchParams(search);

@@ -11,7 +11,7 @@ function Sources({ movies, append }) {
   const [mode, setMode] = useState("Search");
   const [query, setQuery] = useState("");
   const { items } = useWatchlist();
-  // Debounce typed queries and ignore stale results when the source changes.
+  // Wait for a pause in typing before searching. Discard results that belong to an earlier query.
   const load = useCallback(
     async (signal) => {
       if (mode === "Watched") return apiFetch("/seen/history", { signal });
@@ -93,7 +93,7 @@ export default function PlaylistEditor({ list, extra, refresh }) {
     patch({ movies: next });
   }
   const rotates = list.visibility !== "private" && (draft.revoke || list.visibility !== visibility);
-  // Submit IDs and notes only for films. The API supplies trusted metadata.
+  // Send only movie IDs and the author's notes. The server supplies titles and posters so edited requests cannot replace them.
   async function save(e) {
     e.preventDefault();
     working(true);

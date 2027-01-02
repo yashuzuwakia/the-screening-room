@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// Decode a stored value with a fallback for missing or invalid data.
+// Read the saved JSON. Use the default value if the browser has no copy or the saved text cannot be read.
 function readJson(key, fallback) {
   try {
     const stored = window.localStorage.getItem(key);

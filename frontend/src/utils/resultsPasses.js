@@ -16,7 +16,7 @@ function notifySeenChanged() {
   }
 }
 
-// Scope temporary passes to the current search.
+// Remember skips separately for each search. Skipping a film tonight should not mark it watched.
 function searchKey(search) {
   return search?.startsWith("?") ? search.slice(1) : search ?? "";
 }
@@ -33,7 +33,7 @@ export function loadPassedIds(search) {
   }
 }
 
-// Persist skips without marking them watched.
+// Save skips without marking them watched.
 export function savePassedIds(search, ids) {
   try {
     localStorage.setItem(`${PASSED_PREFIX}${searchKey(search)}`, JSON.stringify([...ids]));

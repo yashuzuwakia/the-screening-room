@@ -2,7 +2,7 @@ import { prisma } from "../lib/prisma.js";
 import { ensureMoviesSynced } from "./movieSync.js";
 import { fromDbMovie } from "../utils/movieDto.js";
 
-// Load saved titles with their display metadata.
+// Load saved titles with their display details.
 export async function listWatchlist(userId) {
   const items = await prisma.watchlistItem.findMany({
     where: { userId },

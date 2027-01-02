@@ -27,7 +27,7 @@ router.post("/register", async (req, res, next) => {
   }
 });
 
-// Authenticate the submitted credentials.
+// Authenticate the submitted email and password.
 router.post("/login", async (req, res, next) => {
   try {
     const body = credentialsSchema.pick({ email: true, password: true }).parse(req.body);

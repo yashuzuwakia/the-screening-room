@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
 import { config } from "../config.js";
 
-// Sign a session for the authenticated account.
+// Sign a session for the signed-in account.
 export function signToken(user) {
   return jwt.sign({ sub: user.id, role: user.role }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,

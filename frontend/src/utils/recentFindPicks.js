@@ -8,7 +8,7 @@ const STORAGE_KEY = "moviematch:recent-find-picks";
 const MAX_IDS_PER_PREFS = 20;
 const MAX_FINGERPRINTS = 30;
 
-// Normalize choices so equivalent selections share a history key.
+// Put choices in a consistent order so selecting Comedy then Drama finds the same history as selecting Drama then Comedy.
 export function prefsFingerprint(prefs) {
   if (!prefs) return "";
   const genres = [...(prefs.genres ?? [])].sort((a, b) => a - b).join(",");
@@ -16,7 +16,7 @@ export function prefsFingerprint(prefs) {
   return `${prefs.mood}|${genres}|${platforms}|${prefs.runtime}`;
 }
 
-// Derive the lookup key for a preference combination.
+// Build the lookup key for a preference combination.
 export function prefsSearchKey(prefs) {
   return preferencesToSearch(prefs).replace(/^\?/, "");
 }
@@ -32,7 +32,7 @@ function loadStore() {
   }
 }
 
-// Persist the updated pick history.
+// Save the updated pick history.
 function saveStore(data) {
   try {
     const keys = Object.keys(data);

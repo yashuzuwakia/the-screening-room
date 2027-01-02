@@ -12,6 +12,11 @@ export async function prepareLibrary() {
       member text REFERENCES public.users(id) ON DELETE CASCADE, week date NOT NULL,
       questions jsonb NOT NULL, answers integer[] NOT NULL DEFAULT '{}',
       PRIMARY KEY(member, week))`;
+    // Each member has one row per theme. Playing again replaces the five questions and keeps the best score and total rounds.
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.quiz_games (
+      member text REFERENCES public.users(id) ON DELETE CASCADE, theme text NOT NULL,
+      game uuid NOT NULL, questions jsonb NOT NULL, answers integer[] NOT NULL DEFAULT '{}',
+      best integer, completed integer NOT NULL DEFAULT 0, PRIMARY KEY(member, theme))`;
     await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.badge_choices (
       member text REFERENCES public.users(id) ON DELETE CASCADE, badge text NOT NULL,
       PRIMARY KEY(member, badge))`;

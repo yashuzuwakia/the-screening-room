@@ -16,13 +16,13 @@ const groups = ["hi","ta","en","hi","te","en","ko","en","ml","en","ja","kn","fr"
 const stateFile = "progress.local";
 const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile)) :
   { pages: {}, cursor: 0, pending: [], submitted: 0 };
-// Checkpoint progress so a later worker run can resume.
+// Write the pending batch information to disk so a restart can continue without submitting the same titles again.
 function save() {
   writeFileSync("next.local", JSON.stringify(state), {flush:true});
   renameSync("next.local", stateFile);
 }
 
-// Read catalog metadata for the offline indexing worker.
+// Read catalog details for the offline indexing worker.
 async function tmdb(path, params) {
   const query = new URLSearchParams({...params, api_key: TMDB_API_KEY});
   await pause(250);

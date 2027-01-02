@@ -2,23 +2,24 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.js";
-import { badgeProgress, currentWeek, generateRound } from "../services/quiz.js";
+import { randomUUID } from "node:crypto";
+import { deal, present } from "../services/quizDeck.js";
+import { badgeProgress } from "../services/quiz.js";
 import { conflict } from "../services/library.js";
 
 const router = Router();
-// Keep personal quiz history behind authentication.
+// Require sign-in and prevent browsers from caching private quiz history.
 router.use(requireAuth, (req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   next();
 });
 
-// Profile reads never generate a quiz or use TMDB requests.
+// Opening Profile only reads existing results. It should never deal new questions or use the movie provider's request allowance.
 router.get("/", async (req, res) => {
   const member = req.user.id;
-  const week = currentWeek();
-  const [round] = await prisma.$queryRaw`SELECT cardinality(answers) AS answered
-    FROM library_private.quiz_rounds WHERE member=${member} AND week=${week}::date`;
-  res.json({ answered: round?.answered ?? 0, badges: await badgeProgress(member) });
+  const games = await prisma.$queryRaw`SELECT theme, game, best, completed, cardinality(answers) AS answered
+    FROM library_private.quiz_games WHERE member=${member}`;
+  res.json({ games, badges: await badgeProgress(member) });
 });
 
 // Change the selected badge's sharing preference.
@@ -37,47 +38,51 @@ router.put("/badges/:id", async (req, res) => {
   res.sendStatus(204);
 });
 
-// Only disclose answered questions and the next prompt, even on reload.
-async function readRound(member, week) {
-  const [row] = await prisma.$queryRaw`SELECT questions, answers FROM library_private.quiz_rounds
-    WHERE member=${member} AND week=${week}::date`;
-  if (!row) return null;
-  const { answers, questions } = row;
-  const review = answers.map((choice, index) => ({ ...questions[index], choice }));
-  const next = questions[answers.length];
-  return {
-    week, review, total: questions.length,
-    score: review.filter(q => q.choice === q.correct).length,
-    next: next ? { prompt: next.prompt, options: next.options } : null,
-  };
-}
+const themeSchema = z.enum(["plot", "director", "year", "india"]);
 
-// The unique member/week pair resolves simultaneous starts on multiple devices.
+// Return the saved round unless the client explicitly replaces a completed game.
+// Comparing game IDs makes a double click or second device resume the same new deal.
 router.post("/start", async (req, res) => {
+  const input = z.object({ theme: themeSchema, replay: z.string().uuid().optional() }).safeParse(req.body);
+  if (!input.success) return res.status(400).json({ error: "Select a theme to start." });
+  const { theme, replay } = input.data;
   const member = req.user.id;
-  const week = currentWeek();
-  const round = await readRound(member, week);
-  if (round) return res.json(round);
-  const questions = await generateRound(member, week);
-  await prisma.$executeRaw`INSERT INTO library_private.quiz_rounds(member,week,questions)
-    VALUES (${member},${week}::date,${JSON.stringify(questions)}::jsonb) ON CONFLICT DO NOTHING`;
-  res.json(await readRound(member, week));
+  // Only the owner may resume the current game.
+  const read = async () => (await prisma.$queryRaw`SELECT game, questions, answers, best
+    FROM library_private.quiz_games WHERE member=${member} AND theme=${theme}`)[0];
+  const saved = await read();
+  if (saved && (saved.game !== replay || saved.answers.length < 5)) return res.json(present(saved));
+  const questions = deal(theme, saved?.questions);
+  await prisma.$executeRaw`INSERT INTO library_private.quiz_games(member, theme, game, questions)
+    VALUES (${member}, ${theme}, ${randomUUID()}::uuid, ${JSON.stringify(questions)}::jsonb)
+    ON CONFLICT(member, theme) DO UPDATE SET game=excluded.game, questions=excluded.questions, answers='{}'
+    WHERE quiz_games.game=${replay ?? null}::uuid AND cardinality(quiz_games.answers)=5`;
+  res.json(present(await read()));
 });
 
-// Append at the expected position only. A retry returns the already recorded answer.
+// Process one answer at a time. Two clicks on the final question must count as one completed round.
 router.post("/answer", async (req, res) => {
-  const parsed = z.object({
-    week: z.string(), index: z.number().int().min(0).max(4), choice: z.number().int().min(0).max(3),
-  }).safeParse(req.body);
-  if (!parsed.success) return res.sendStatus(400);
-  const { week, index, choice } = parsed.data;
-  if (week !== currentWeek()) conflict("A new week has started. Reload to play this week’s round.");
+  const input = z.object({ theme: themeSchema, game: z.string().uuid(),
+    index: z.number().int().min(0).max(4), choice: z.number().int().min(0).max(3) }).safeParse(req.body);
+  if (!input.success) return res.sendStatus(400);
+  const { theme, game, index, choice } = input.data;
   const member = req.user.id;
-  await prisma.$executeRaw`UPDATE library_private.quiz_rounds SET answers=array_append(answers,${choice}::int)
-    WHERE member=${member} AND week=${week}::date AND cardinality(answers)=${index}::int`;
-  const round = await readRound(member, week);
-  if (!round || round.review.length <= index) conflict("Reload to resume your quiz.");
-  res.json(round);
+  const result = await prisma.$transaction(async db => {
+    const [row] = await db.$queryRaw`SELECT game, questions, answers, best FROM library_private.quiz_games
+      WHERE member=${member} AND theme=${theme} AND game=${game}::uuid FOR UPDATE`;
+    if (!row || index > row.answers.length) conflict("Reopen this theme to resume the current round.");
+    // A retry may arrive after the first answer has already been saved. Return that result unchanged.
+    if (index < row.answers.length) return present(row);
+    row.answers.push(choice);
+    const state = present(row);
+    // A zero is a real score. A null best means the player has never finished this theme.
+    const best = state.next ? row.best : Math.max(row.best ?? 0, state.score);
+    await db.$executeRaw`UPDATE library_private.quiz_games SET answers=${row.answers}::int[],
+      best=${best}::int, completed=completed+${state.next ? 0 : 1}::int
+      WHERE member=${member} AND theme=${theme}`;
+    return { ...state, best };
+  });
+  res.json(result);
 });
 
 export default router;

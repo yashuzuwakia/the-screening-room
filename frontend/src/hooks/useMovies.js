@@ -39,7 +39,7 @@ function usePopularPreview(fetcher, region, revision = 0) {
 
 /** Worldwide popular — unchanged when country changes. */
 export function useTrendingMovies() {
-  // Keep the worldwide request stable across renders.
+  // Reuse the worldwide request when the component redraws. Changing the country should only refresh local picks.
   const fetcher = useCallback(() => getGlobalPopularMovies(), []);
   return usePopularPreview(fetcher, "global");
 }
@@ -108,7 +108,7 @@ export function useMovieSuggest(query, { enabled = true, limit = 8, lookup = sug
   };
 }
 
-// Keep full title details scoped to the selected region.
+// Refresh viewing options when the country changes.
 export function useMovieDetails(id) {
   const { watchRegion } = useProfile();
   // Avoid a network request when no title is selected.

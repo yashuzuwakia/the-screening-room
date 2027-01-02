@@ -9,5 +9,5 @@ export const PLATFORMS = [
   { id: "any", name: "Any Platform", providerIds: [] },
 ];
 
-// Resolve a platform selection to its catalog metadata.
+// Look up streaming service details for the selected option.
 export const getPlatform = (id) => PLATFORMS.find((p) => p.id === id);

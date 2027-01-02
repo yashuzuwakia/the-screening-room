@@ -126,7 +126,7 @@ function Story({ content, preview = false }) {
   </article>;
 }
 
-// Serialize reader actions and refresh totals from the server after each write.
+// Finish one action before accepting the next. Use the saved totals so other readers' votes are included.
 function Reader({ item, admin }) {
   const [row, setRow] = useState(item);
   const [busy, setBusy] = useState(false);
@@ -136,7 +136,7 @@ function Reader({ item, admin }) {
   const login = useMovieActionLogin();
   const base = "/spotlight/" + row.id;
   const poll = row.content.poll;
-  // Run the selected article interaction and update feedback.
+  // Send the reader's action to the server and tell them whether it was saved.
   async function act(path, method, body) {
     if (!isSignedIn) return login();
     setBusy(true);

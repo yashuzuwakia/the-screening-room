@@ -33,7 +33,7 @@ export default function CommentComposer({
     onMediaUrlsChange(mediaUrls.filter((item) => item !== url));
   };
 
-  // Upload the selected file and surface any validation failure.
+  // Upload the selected file and explain why an invalid file was rejected.
   const handleUpload = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";

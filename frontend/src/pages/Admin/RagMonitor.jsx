@@ -7,7 +7,7 @@ import { isSeries } from "../../utils/media";
 import "./RagMonitor.css";
 
 const path = "/admin/dashboard/rag";
-// Read only the aggregate index snapshot.
+// Read the plot search totals without downloading individual titles or their plots.
 const snapshot = signal => apiFetch(path, { signal });
 // Group large catalog counts for display.
 const number = value => value.toLocaleString("en-US");
@@ -63,7 +63,7 @@ export default function RagMonitor() {
   </section>;
 }
 
-// Keep title pagination independent of the aggregate counters.
+// Changing a title filter or moving to another page should not repeat the database size check.
 function Titles({ revision, ready }) {
   const [input, setInput] = useState("");
   const [filters, setFilters] = useState({ search: "", page: 1, format: "all", status: "indexed" });
@@ -72,7 +72,7 @@ function Titles({ revision, ready }) {
     method: "POST", body: filters, signal,
   }) : Promise.resolve(null), [filters, ready]);
   const { data, isLoading, error } = useAsync(load, revision);
-  // Reset pagination for a new filter while preserving other choices.
+  // Return to page one when a filter changes. The previous page might not exist in the shorter results.
   function update(changes) {
     setFilters({ ...filters, page: 1, ...changes });
   }

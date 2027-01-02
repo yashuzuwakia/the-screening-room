@@ -47,7 +47,7 @@ export function loadFindDraft() {
   }
 }
 
-// Persist progress for the resume banner.
+// Save progress for the resume banner.
 export function saveFindDraft({ prefs, stepIndex }) {
   if (!hasDraftProgress(prefs, stepIndex)) return;
   try {

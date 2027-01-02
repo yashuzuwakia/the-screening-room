@@ -1,4 +1,4 @@
-// Map URLs to page modules and keep shared navigation mounted across routes.
+// Match each URL to its page. Load the page code when needed and keep the shared navigation in place.
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AppLayout from "../components/layout/AppLayout";
 import PageLoader from "../components/common/PageLoader";

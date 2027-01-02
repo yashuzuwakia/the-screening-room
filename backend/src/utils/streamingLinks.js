@@ -99,7 +99,7 @@ export function providerWatchUrl({ providerId, providerName, title, region = "US
   return `https://www.justwatch.com/${locale}/search?q=${q}`;
 }
 
-// Convert provider metadata into links for the streaming menu.
+// Convert provider details into links for the streaming menu.
 export function mapStreamingProviders({ flatrate = [], title, region }, imageFn) {
   const sorted = [...flatrate].sort(
     (a, b) => (a.display_priority ?? 99) - (b.display_priority ?? 99),

@@ -39,7 +39,7 @@ function withoutExcluded(movies, excludeIds) {
   return movies.filter((m) => !blocked.has(m.id));
 }
 
-// Build the candidate pool from TMDB discovery requests.
+// Build the list of possible matches from TMDB discovery requests.
 async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
   const watchRegion = (prefs.watchRegion || config.watchRegion || "US").toUpperCase();
   const mood = getMood(prefs.mood);
@@ -79,7 +79,7 @@ async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
         }
       : null;
 
-  // Pair the broad popularity feed with a tighter intersection, using the same provider and runtime limits.
+  // Also look for titles that match multiple genres at once. Keep the same streaming services and runtime limits for both searches.
   const params = { ...base, ...providerFilter };
   const requested = [...new Set(prefs.genres)];
   const moodIds = mood?.genreIds ?? [];

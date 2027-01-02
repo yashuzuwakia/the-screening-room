@@ -20,7 +20,7 @@ function Origins({ filters, update }) {
   const [state,set] = useState("Loading languages and countries…");
   useEffect(()=>{
     const controller = new AbortController();
-    // Resolve country information for the filter controls.
+    // Load country information for the filter controls.
     async function fetchOrigins() {
       let more;
       do {

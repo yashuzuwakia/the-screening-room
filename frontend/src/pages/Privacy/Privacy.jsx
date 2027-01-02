@@ -1,6 +1,6 @@
 import { PRIVACY_EMAIL as email } from "../../constants/privacy";
 
-// Present the app's privacy and data handling information.
+// Explain what the app saves and which details a viewer can choose to share.
 export default function Privacy() {
   return (
     <article className="container page" style={{ maxWidth: "52rem", lineHeight: 1.7 }}>
@@ -18,7 +18,7 @@ export default function Privacy() {
       </ul>
 
       <h2>Library sharing</h2>
-      <p>We save weekly quiz questions and answers to your account so you can resume and review your private score. Quiz scores do not affect recommendations. You can display earned badges on shared lists and playlists from Profile. Badges are hidden by default.</p>
+      <p>We save the latest round per theme, personal bests and completion counts. Earlier weekly quizzes remain private and count toward badges. Quiz scores do not affect recommendations. You can display earned badges on shared lists and playlists from Profile. Badges are hidden by default.</p>
       <p>Watch history is private by default. Anyone with a link you create can see its title, selected movies and, only if enabled, ratings. A snapshot stays unchanged until you revoke the link or delete your account. Revoking cannot erase copies others saved. Removed history entries are temporarily held for undo for five minutes and purged during scheduled cleanup.</p>
       <h2>Browser storage</h2>
       <p>We use browser storage to keep you signed in and remember preferences, recent searches, and recommendation choices. Signing out clears the session token. Clearing site data in your browser removes local information from that browser. Information synced to your account stays on the service until removed separately.</p>

@@ -36,18 +36,18 @@ export async function loginUser({ email, password }) {
   return data;
 }
 
-// End the current client session.
+// End the current sign-in session in this browser.
 export function logoutUser() {
   setAuthToken(null);
 }
 
-// Resolve the account behind the stored session.
+// Find the account behind the stored session.
 export async function fetchMe() {
   const data = await apiFetch("/auth/me");
   return data.user;
 }
 
-// Persist the selected streaming region.
+// Save the selected streaming region.
 export async function updateUserWatchRegion(watchRegion) {
   const data = await apiFetch("/auth/me", { method: "PATCH", body: { watchRegion } });
   return data.user;

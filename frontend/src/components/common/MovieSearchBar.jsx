@@ -91,7 +91,7 @@ export default function MovieSearchBar({
     navigate(`/movie/${id}`);
   };
 
-  // Resolve the current selection before navigating.
+  // Identify the highlighted suggestion before navigating.
   const commit = (raw) => {
     const q = raw.trim();
     setOpen(false);

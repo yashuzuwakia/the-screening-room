@@ -32,7 +32,7 @@ export default function AdminDiscover() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  // Build filters for reading the selected scope.
+  // Build filters for reading the chosen country and tab.
   const slotQuery = useCallback(() => {
     if (form.listKind === "global") {
       return { region: GLOBAL_DISCOVER_REGION, listKind: "global" };

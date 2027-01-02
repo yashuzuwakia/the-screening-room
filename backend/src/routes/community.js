@@ -68,7 +68,7 @@ router.get("/posts/:id", optionalAuth, async (req, res, next) => {
   }
 });
 
-// Associate the new discussion with the authenticated author.
+// Associate the new discussion with the signed-in author.
 router.post("/posts", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({

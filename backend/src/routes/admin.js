@@ -30,9 +30,9 @@ router.use((req, res, next) => {
   next();
 });
 
-// Check identity and role before mounting any child routes.
+// Require a signed-in administrator for every route below, including the dashboard and its search results.
 router.use(requireAuth, requireAdmin);
-// Keep dashboard operations behind the same authorization boundary.
+// Mount the dashboard here so every dashboard request passes both checks above.
 router.use("/dashboard", dashboard);
 
 const deletionSchema = z.object({
@@ -63,7 +63,7 @@ const pinSchema = z.object({
   active: z.boolean().optional(),
 });
 
-// Read featured slots with their display titles.
+// Read featured positions with their display titles.
 router.get("/discover-pins", async (req, res, next) => {
   try {
     const region = typeof req.query.region === "string" ? req.query.region : undefined;
@@ -107,7 +107,7 @@ router.post("/discover-pins/reset", async (req, res, next) => {
   }
 });
 
-// Validate the proposed order before replacing the list atomically.
+// Check the requested order first. Save every position together so a failed edit cannot leave a half-updated list.
 router.post("/discover-pins/reorder", async (req, res, next) => {
   try {
     const body = reorderSchema.parse(req.body);

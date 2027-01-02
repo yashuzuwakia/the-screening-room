@@ -91,11 +91,11 @@ export default function Discover() {
   const canCurate = canCurateDiscoverTab(activeTab, { isAdmin });
   const { data, isLoading, error, preview } = useMovieList(activeTab.genreId, scope, listEpoch);
   const compare = SORTS[sortKey].compare;
-  // Keep featured ranks ahead of the chosen catalog sort.
+  // Leave featured movies in the admin's order. Apply popularity, rating or release date only to the remaining movies.
   const ordered = useMemo(() => sortDiscoverMovies(data, compare), [data, compare]);
-  // Keep shared feeds mixed elsewhere and retain saved series pins for admin cleanup.
+  // Show only films to Discover visitors. Keep the complete list for the editor so admins can remove old series pins without losing their order.
   const movies = ordered.filter(movie => !isSeries(movie.id));
-  // Invalidate live results after an editorial change.
+  // Request a fresh list after a save so the admin sees the same order as visitors.
   const reloadList = () => setListEpoch((n) => n + 1);
 
   const heroImage = movies[0]?.backdropUrl ?? movies[0]?.posterUrl;

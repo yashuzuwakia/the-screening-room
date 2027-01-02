@@ -17,7 +17,7 @@ const sections = {
 };
 const date = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
-// Mount private results only after the session has loaded. Clear them on account change.
+// Wait for sign-in checks to finish before showing admin data. Switching accounts discards the previous person's results.
 export default function Dashboard() {
   const { isAdmin, isHydrating, userId } = useProfile();
   const [section, setSection] = useState("users");

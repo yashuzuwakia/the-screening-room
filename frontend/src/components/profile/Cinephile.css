@@ -1,59 +1,69 @@
-/* Quiz choices and badge progress. */
-.cinephile {
-  margin-block: 32px;
-  overflow-wrap: anywhere;
+/* Theme tickets and collectible medals use the same accent variable, set per item. */
+.cinephile { margin-block: 32px; overflow-wrap: anywhere; }
+.cine-heading, .cine-ticket span, .cine-player header, .cine-medal footer {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
 }
-
-.weekly, .cinephile__badges article {
-  padding: clamp(16px, 3vw, 28px);
-  border-radius: 18px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  display: grid;
-  gap: 14px;
-  min-width: 0;
+.cine-heading { margin: 34px 0 12px; }
+.cine-heading h2 { font: 700 1.55rem var(--font-display); }
+.cine-heading span, .cine-medal p, .cine-ticket small { color: var(--color-text-muted); font-size: .86rem; }
+.cine-decks, .cine-medals {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px;
 }
-
-.weekly {
-  background: linear-gradient(115deg, var(--color-accent-soft), transparent 75%), var(--color-surface);
-  margin-bottom: 26px;
-  border-color: var(--color-accent-border);
+.cine-ticket, .cine-medal, .cine-player {
+  border-radius: 18px; background: var(--color-surface);
+  border: 1px solid var(--color-border-strong); color: var(--color-text);
 }
-
-.weekly header, .weekly h2, .cinephile__badges :is(h3, label, small) {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+.cine-ticket {
+  text-align: left; padding: clamp(12px,2vw,22px); display: flex; flex-direction: column;
+  background: radial-gradient(ellipse at top left, color-mix(in srgb,var(--ink) 20%,transparent), transparent 85%),var(--color-surface);
 }
+.cine-ticket:hover, .cine-options button:hover:enabled { border-color: var(--ink); }
+.cine-ticket span { color: var(--ink); font-size: .8rem; width: 100%; margin-bottom: 22px; }
+.cine-ticket strong { font: 700 1.13rem var(--font-display); margin-bottom: 5px; }
+.cine-ticket small { margin-bottom: 20px; }
+.cine-ticket b { margin-top: auto; border-top: 1px dashed var(--color-border-strong); padding-top: 12px; width: 100%; font-size: .87rem; color: var(--ink); }
 
-.weekly header {
-  flex-wrap: wrap;
-  justify-content: space-between;
+/* Native dialog focus and scrolling keep the current question usable on small screens. */
+.cine-player { width: min(570px,94vw); max-height: 90dvh; margin: auto; padding: clamp(18px,4vw,34px); overflow: auto; }
+.cine-player::backdrop { background: #050509db; backdrop-filter: blur(6px); }
+.cine-player header, .cine-player small, .cine-score { color: var(--ink); }
+.cine-player header button { padding: 9px; }
+.cine-player h2 { margin: 12px 0 20px; font: 700 clamp(1.16rem,3vw,1.5rem)/1.35 var(--font-display); }
+.cine-player p, .cine-player details { line-height: 1.6; margin: 18px 0; }
+.cine-player summary { cursor: pointer; color: var(--ink); }
+.cine-score { font: 800 3rem var(--font-display); }
+.cine-track { display: flex; gap: 6px; margin: 14px 0 24px; }
+.cine-track i { flex: 1; height: 5px; border-radius: 5px; background: var(--color-border-strong); }
+.cine-track .current { background: var(--ink); }
+.cine-track .right { background: var(--color-success); }
+.cine-track .wrong { background: var(--color-danger); }
+.cine-options { display: grid; gap: 10px; }
+.cine-options button {
+  padding: 12px; display: flex; align-items: center; gap: 12px; text-align: left;
+  border-radius: 12px; border: 1px solid var(--color-border-strong); font-size: 1rem;
 }
+.cine-options b { background: var(--color-border); padding: 5px 10px; border-radius: 7px; }
+.cine-options .right { border-color: var(--color-success); color: var(--color-success); }
+.cine-options .wrong { border-color: var(--color-danger); color: var(--color-danger); }
 
-.weekly header button, .weekly a, .weekly svg, .cinephile__badges .earned svg {
-  color: var(--color-accent);
+/* Let the grid follow the order supplied by React so keyboard and screen reader users reach the same badges first. */
+.cine-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0; }
+.cine-tabs button { padding: 10px 14px; border-radius: 30px; color: var(--color-text-muted); }
+.cine-tabs button[aria-pressed=true] { background: var(--color-accent-soft); color: var(--color-accent); }
+.cine-medals { grid-template-columns: repeat(auto-fit,minmax(min(100%,265px),1fr)); }
+.cine-medal { padding: 18px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.cine-medal h3 { font-size: 1rem; margin-bottom: 5px; }
+.cine-medal p { line-height: 1.45; }
+.cine-medal.earned { border-color: color-mix(in srgb,var(--ink) 42%,transparent); background: linear-gradient(135deg,color-mix(in srgb,var(--ink) 10%,transparent),transparent),var(--color-surface); }
+.cine-seal {
+  width: 64px; aspect-ratio: 1; display: grid; place-items: center; color: var(--ink); position: relative;
+  border-radius: 50%; border: 4px double currentColor; outline: 1px dashed currentColor; outline-offset: 2px;
+  background: radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--ink) 30%,transparent),#101016);
 }
-
-.weekly > .btn { justify-self: start; }
-.weekly .btn { white-space: normal; min-height: 44px; }
-.weekly__options, .cinephile__badges {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
-}
-
-.weekly__answer {
-  padding: 15px 0;
-  line-height: 1.65;
-  border-top: 1px solid var(--color-border);
-}
-
-.cinephile__badges { margin-top: 16px; }
-.cinephile__badges article { grid-template-rows: auto 1fr auto auto; }
-.cinephile__badges .earned { border-color: var(--color-accent-border); }
-.cinephile__badges progress { height: 8px; width: 100%; }
-.cinephile__badges :is(progress, input) { accent-color: var(--color-accent); }
-.cinephile__badges input { width: 18px; height: 18px; }
-.cinephile__badges label { cursor: pointer; font-size: .9rem; }
-.cinephile :is(p, small) { color: var(--color-text-muted); line-height: 1.6; }
+.cine-medal:not(.earned) .cine-seal { filter: saturate(.45); }
+.cine-seal span { position: absolute; right: -5px; bottom: -3px; border-radius: 50%; padding: 5px; background: var(--ink); color: #110f19; display: flex; }
+.cine-medal footer { grid-column: 1/-1; align-self: end; min-height: 40px; }
+.cine-medal progress { flex: 1; width: 0; height: 8px; accent-color: var(--ink); }
+.cine-medal footer button { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: .84rem; }
+.cine-medal footer button[aria-pressed=true], .cine-medal small { color: var(--ink); }
+@media(max-width: 780px) { .cine-decks { grid-template-columns: repeat(2,minmax(0,1fr)); } }

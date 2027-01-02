@@ -28,7 +28,7 @@ function validatePrefs(body) {
   return prefs;
 }
 
-// Validate the preference payload before generating picks.
+// Validate the submitted preferences before generating picks.
 router.post("/", optionalAuth, async (req, res, next) => {
   try {
     const prefs = validatePrefs(req.body);

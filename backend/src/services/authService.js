@@ -8,19 +8,19 @@ import { requireAuthEmail, sendAuthEmail } from "./emailService.js";
 
 const AVATAR_PATH_RE = /^\/api\/uploads\/(avatars|community)\/[a-zA-Z0-9_.-]+$/i;
 
-// Store a digest rather than a reusable reset credential.
+// Keep only a hash of the reset code. A copy of the database should not reveal usable reset links.
 function hashResetToken(raw) {
   return crypto.createHash("sha256").update(raw).digest("hex");
 }
 
-// Issue a signed session for the authenticated account.
+// Sign a token containing the account ID so the server can verify later requests without asking for the password again.
 export function signToken(user) {
   return jwt.sign({ sub: user.id, role: user.role, version: user.sessionVersion }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   });
 }
 
-// Select client-safe fields and omit credentials.
+// Choose the fields the browser may see. Never copy the entire account row into a response.
 export function toPublicUser(user) {
   return {
     id: user.id,
@@ -75,7 +75,7 @@ export async function register({ email, password, displayName, watchRegion }) {
   return { message: "Check your inbox for a verification link before signing in." };
 }
 
-// Check credentials before issuing a session.
+// Check credentials before signing the viewer in.
 export async function login({ email, password }) {
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: normalized }, include: { googleIdentity: true } });
@@ -172,7 +172,7 @@ export async function updateProfile(userId, { displayName, avatarUrl, watchRegio
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const VERIFY_RESEND_MS = 60 * 1000;
 
-// Convert a plaintext password into a salted verifier.
+// Hash each password with a fresh random salt. Login can check the password later without storing the original text.
 async function hashPassword(password) {
   if (Buffer.byteLength(password, "utf8") > 72) {
     const error = new Error("Password must be at most 72 bytes.");
@@ -182,7 +182,7 @@ async function hashPassword(password) {
   return bcrypt.hash(password, 12);
 }
 
-// Use a common error for unusable account links.
+// Give the same message for expired and invalid links so a stranger cannot learn which codes existed.
 function invalidLink() {
   const error = new Error("This link is invalid or has expired. Request a new one.");
   error.status = 400;

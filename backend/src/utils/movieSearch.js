@@ -55,7 +55,7 @@ export function rankSearchResults(movies, query) {
   });
 }
 
-// Select a comparator for the requested search order.
+// Choose which field to compare when putting results in the viewer's preferred order.
 export function sortSearchMovies(movies, sortKey) {
   const key = SEARCH_SORTS.includes(sortKey) ? sortKey : "relevance";
   if (key === "relevance") return movies;

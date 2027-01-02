@@ -1,7 +1,7 @@
 import { config } from "../config.js";
 import { balancedCatalog, discoverTitles, isSeries, searchTitles, seriesTitle, titlePath } from "../utils/media.js";
 
-// Convert catalog IDs before requesting details and restore app IDs before persistence.
+// Remove the series ID offset before asking TMDB for details. Add it back before saving so a movie and series with the same number stay separate.
 async function fetchTitle(id, append) {
   const raw = await tmdbFetch(titlePath(id), { append_to_response: append });
   return isSeries(id) ? seriesTitle(raw) : raw;
@@ -17,7 +17,7 @@ import { mergeCuratedDiscover } from "./curatedMovies.js";
 
 const STALE_MS = config.movieStaleDays * 24 * 60 * 60 * 1000;
 
-// Insert or refresh a local title from TMDB metadata.
+// Insert or refresh a local title from TMDB details.
 export async function upsertMovieFromTmdb(tmdbId) {
   const data = await fetchTitle(tmdbId, "credits,videos");
 
@@ -78,7 +78,7 @@ export async function enrichMoviesFromDb(movies) {
   });
 }
 
-// Resolve full details for the requested title and viewing region.
+// Load full details for the requested title and viewing region.
 export async function getMovieDetails(tmdbId, watchRegion) {
   const [row, data] = await Promise.all([
     prisma.movie.findUnique({ where: { tmdbId } }),
@@ -176,7 +176,7 @@ export async function listTrending(region) {
   return enrichMoviesFromDb(merged);
 }
 
-// Return the normal pagination shape for an empty query.
+// Give the page an empty list and page counts even when there is nothing to search for.
 function emptySearchResult(query) {
   return {
     movies: [],
@@ -188,7 +188,7 @@ function emptySearchResult(query) {
   };
 }
 
-// Normalize search filters and pagination before querying TMDB.
+// Check the year, rating and page number before using them in a TMDB search.
 function parseSearchOptions(options = {}) {
   const page = Math.min(Math.max(Number(options.page) || 1, 1), 40);
   const year = options.year != null && options.year !== "" ? Number(options.year) : null;

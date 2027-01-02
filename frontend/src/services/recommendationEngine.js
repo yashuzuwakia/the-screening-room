@@ -9,15 +9,15 @@ import { formatCompact, formatList, formatRating, formatRuntime } from "../utils
 
 const WEIGHTS = { mood: 0.25, genre: 0.3, runtime: 0.1, platform: 0.1, quality: 0.18, popularity: 0.07 };
 const FINAL_CUT = 10;
-// Bayesian prior: ratings backed by few votes are pulled toward an average film.
+// A film with two perfect votes should not automatically beat one with thousands of strong ratings. Give the average more weight when votes are scarce.
 const PRIOR_VOTES = 1000;
 const PRIOR_RATING = 6.5;
 
-// Bound a score component to the unit interval.
+// Keep this part of the match score between 0 and 1 so it cannot outweigh the other factors.
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
-// Convert a normalized score to a display percentage.
+// Turn a score such as 0.82 into the percentage shown on the card.
 const toPercent = (n) => Math.round(n * 100);
-// Identify preferences that allow any streaming service.
+// An empty list and the explicit “Any” option both mean the viewer has no platform restriction.
 const wantsAnyPlatform = (platforms) => !platforms.length || platforms.includes("any");
 
 // Measure overlap with the requested genres.

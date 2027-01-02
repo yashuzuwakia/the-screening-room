@@ -23,5 +23,5 @@ export const GENRE_NAME_BY_ID = Object.fromEntries(
 
 // Translate a TMDB genre ID into display text.
 export const getGenreName = (id) => GENRE_NAME_BY_ID[id];
-// Resolve multiple genre IDs for a title.
+// Look up the genre names for a title.
 export const getGenreNames = (ids = []) => ids.map(getGenreName).filter(Boolean);

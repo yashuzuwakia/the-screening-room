@@ -33,7 +33,7 @@ export function concepts(query) {
 }
 
 const exclusions = { horror:27, comedy:35, romance:10749, romantic:10749, animation:16, animated:16, musical:10402, documentaries:99, documentary:99 };
-// Reduce candidates before sending them for reranking.
+// Send only the strongest matches to the model to keep the request small.
 export function shortlist(query, movies) {
   const banned = [...query.toLowerCase().matchAll(/\b(?:no|without|avoid|excluding|not|except)\s+(?:any\s+)?(\w+)/g)]
     .map(match=>exclusions[match[1]]).filter(Boolean);

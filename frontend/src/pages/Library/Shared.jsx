@@ -8,7 +8,7 @@ import "./library.css";
 // Render a shared selection from its public link.
 export default function Shared() {
   const { hash } = useLocation();
-  // Resolve the share token through the library API.
+  // Ask the library server to open the list identified by this shared link.
   const load = useCallback(signal => apiFetch("/library/open", {
     method:"POST", auth:false, signal, body:{token:hash.slice(1)}
   }), [hash]);

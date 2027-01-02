@@ -20,7 +20,7 @@ export async function requireAuth(req, res, next) {
   }
 }
 
-// Attach a user when available while allowing guest requests.
+// Use account details for signed-in viewers. Visitors can still open the public page without signing in.
 export async function optionalAuth(req, res, next) {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) return next();

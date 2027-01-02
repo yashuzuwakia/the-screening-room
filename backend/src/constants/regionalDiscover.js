@@ -55,7 +55,7 @@ export function applyRegionalDiscover(base, region) {
   return { ...base, ...regional };
 }
 
-// Deduplicate poster-bearing titles while preserving the preferred feed order.
+// Skip movies without posters. When two feeds contain the same movie, keep its first position.
 export function mergeTmdbMoviePages(pages, { localFirst = true } = {}) {
   const popular = pages[0]?.results ?? [];
   const regional = pages.slice(1).flatMap((page) => page?.results ?? []);

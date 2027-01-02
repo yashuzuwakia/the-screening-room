@@ -34,7 +34,7 @@ export async function loadTaste(userId) {
   ]));
 }
 
-// Apply a taste adjustment to an individual candidate.
+// Raise or lower a title’s match score using the viewer’s past likes and dislikes.
 export function adjust(movie, taste, similarity = 0) {
   const ids = movie.genreIds ?? [];
   const affinity = ids.reduce((n,id)=> n + Math.tanh(taste.weights.get(id) ?? 0),0) / Math.max(1,ids.length);
@@ -45,7 +45,7 @@ export function adjust(movie, taste, similarity = 0) {
 }
 
 const reranks = new Map();
-// Reuse pending reranks and reserve a daily slot before calling Gemini.
+// Share the same pending request for matching searches. Count each new request against the daily limit before contacting Gemini.
 async function fastRank(db, query, shortlist) {
   const key = JSON.stringify([query,shortlist.map(m=>m.id)]);
   const existing = reranks.get(key);

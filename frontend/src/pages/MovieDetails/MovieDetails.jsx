@@ -22,7 +22,7 @@ import MovieDiscoverAdmin from "../../components/discover/MovieDiscoverAdmin";
 import { providerWatchUrl } from "../../utils/streamingLinks.js";
 import "./MovieDetails.css";
 
-// Combine title metadata with viewing and community actions.
+// Combine title details with viewing and community actions.
 export default function MovieDetails() {
   const { id } = useParams();
   const navigate = useNavigate();

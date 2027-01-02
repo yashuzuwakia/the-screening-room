@@ -7,7 +7,7 @@ import "./layout.css";
 
 const ROUTES_WITHOUT_FOOTER = ["/find"];
 
-// Keep shared navigation around the active child route.
+// Keep the same navigation visible while the page inside it changes.
 export default function AppLayout() {
   const { pathname } = useLocation();
   const isNavigating = useNavigation().state === "loading";

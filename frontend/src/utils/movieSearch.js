@@ -67,7 +67,7 @@ export function rankSearchResults(movies, query) {
   });
 }
 
-// Select a comparator for the requested search order.
+// Choose which field to compare when putting results in the viewer's preferred order.
 export function sortSearchMovies(movies, sortKey) {
   const key = SEARCH_SORTS.includes(sortKey) ? sortKey : "relevance";
   if (key === "relevance") return movies;
@@ -93,7 +93,7 @@ export function applySearchOptions(movies, query, options = {}) {
   return next;
 }
 
-// Encode the current search options for navigation.
+// Put search options into the link so refreshing or sharing it keeps the same filters.
 export function buildSearchQueryString({ q, sort, year, minRating, page }) {
   const params = new URLSearchParams();
   if (q) params.set("q", q);

@@ -70,7 +70,7 @@ export default function CommunityThread() {
 
   const { post, replies = [], likedByViewer: liked } = data;
 
-  // Invalidate the thread after a successful action.
+  // Reload the conversation after saving so new replies and reactions appear.
   const bump = () => setReloadTick((t) => t + 1);
 
   // Update this viewer's reaction.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-// Runs the memoized fetcher when it changes or its caller requests a new revision.
-// The result is only current when both the fetcher and revision match.
+// Run the request when its inputs change or the caller asks to reload the same data.
+// Ignore an old response if the user changed filters or requested a refresh while it was loading.
 export function useAsync(fetcher, revision = 0) {
   const [state, setState] = useState({ fetcher: null, data: null, error: null });
 
@@ -11,6 +11,7 @@ export function useAsync(fetcher, revision = 0) {
       (data) => !controller.signal.aborted && setState({ fetcher, revision, data, error: null }),
       (error) => !controller.signal.aborted && setState({ fetcher, revision, data: null, error }),
     );
+    // React cancels the old request before starting a new one or leaving this page.
     return () => {
       controller.abort();
     };

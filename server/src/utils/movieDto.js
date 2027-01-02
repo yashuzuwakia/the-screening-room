@@ -4,7 +4,7 @@ import { getGenreNames } from "../constants/genres.js";
 // Limit numeric precision for display.
 const round = (v) => (v != null ? Math.round(v * 10) / 10 : null);
 
-// Convert a TMDB result to the app's shared title shape.
+// Rename the movie provider's fields so cards can read the same properties for search results and saved titles.
 export function fromTmdbListItem(raw) {
   return {
     id: raw.id,
@@ -23,7 +23,7 @@ export function fromTmdbListItem(raw) {
   };
 }
 
-// Expose the external title ID instead of the internal row key.
+// Expose the TMDB title ID instead of the internal row key.
 export function fromDbMovie(row, extra = {}) {
   return {
     id: row.tmdbId,
@@ -46,7 +46,7 @@ export function fromDbMovie(row, extra = {}) {
   };
 }
 
-// Translate upstream metadata into persisted movie columns.
+// Translate upstream metadata into saved movie columns.
 export function toDbMovieFields(tmdb) {
   return {
     tmdbId: tmdb.id,

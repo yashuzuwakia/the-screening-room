@@ -42,7 +42,7 @@ router.get("/popular", async (req, res, next) => {
   }
 });
 
-// Keep the shelves independent so a slow trailer lookup never blocks rankings.
+// Load upcoming releases separately so a slow trailer request cannot delay the previous year's top films.
 router.get("/shelves/:kind", async (req, res, next) => {
   const query = z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("upcoming"), region: z.string().regex(/^[A-Z]{2}$/) }),
@@ -149,7 +149,7 @@ router.get("/:tmdbId", optionalAuth, async (req, res, next) => {
   }
 });
 
-// Save feedback for the authenticated viewer.
+// Save feedback for the signed-in viewer.
 router.put("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({

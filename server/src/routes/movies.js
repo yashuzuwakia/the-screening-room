@@ -26,7 +26,7 @@ router.get("/discover", async (req, res, next) => {
   }
 });
 
-// Resolve one title's full metadata.
+// Load one title's full metadata.
 router.get("/:tmdbId", optionalAuth, async (req, res, next) => {
   try {
     const tmdbId = Number(req.params.tmdbId);
@@ -60,7 +60,7 @@ router.put("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   }
 });
 
-// Remove one user's contribution to the aggregate.
+// Remove one user's contribution to the community rating.
 router.delete("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   try {
     await deleteRating(req.user.id, Number(req.params.tmdbId));

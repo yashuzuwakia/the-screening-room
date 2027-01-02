@@ -16,7 +16,7 @@ const ALLOWED_HOSTS = new Set([
 
 export const COMMUNITY_MEDIA_MAX = MAX_MEDIA;
 
-// Normalize attachments before validating a comment.
+// Put attachments in a consistent format before validating a comment.
 export function normalizeMediaUrls(input) {
   if (!input) return [];
   const list = Array.isArray(input) ? input : [];
@@ -67,7 +67,7 @@ export function assertCommentContent({ body, mediaUrls }) {
   return { body: text, mediaUrls: media };
 }
 
-// Decode persisted attachments for the response.
+// Decode saved attachments for the response.
 export function readMediaUrlsFromDb(value) {
   if (!value) return [];
   if (Array.isArray(value)) return value.filter((u) => typeof u === "string");

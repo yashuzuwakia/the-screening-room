@@ -4,7 +4,7 @@ export const API_BASE = import.meta.env.PROD && configuredBase === "https://the-
   ? "/api" : configuredBase;
 export const AUTH_STORAGE_KEY = "moviematch:token";
 
-// Read the current session credential from browser storage.
+// Read the current sign-in token from browser storage.
 export function getAuthToken() {
   try {
     return localStorage.getItem(AUTH_STORAGE_KEY);
@@ -13,7 +13,7 @@ export function getAuthToken() {
   }
 }
 
-// Persist a new credential or clear it at sign-out.
+// Save a new credential or clear it at sign-out.
 export function setAuthToken(token) {
   if (token) localStorage.setItem(AUTH_STORAGE_KEY, token);
   else localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -29,7 +29,7 @@ export async function apiFetch(path, { method = "GET", body, auth = true, signal
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
-  // Rebuild the HTTP request for each permitted attempt.
+  // Create a fresh request on retry so the same options, sign-in details and cancellation signal are used again.
   const request = () => fetch(`${API_BASE}${path}`, {
     method,
     headers,

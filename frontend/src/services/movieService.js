@@ -182,7 +182,7 @@ function localSearchFallback(query, options = {}) {
   };
 }
 
-// Normalize direct TMDB results for the search page.
+// Format results from TMDB for the search page.
 async function searchFromClient(query, options = {}) {
   const q = query.trim();
   if (q.length < 2) return { ...EMPTY_SEARCH, query: q };
@@ -245,7 +245,7 @@ function searchQueryParams(query, options = {}) {
   return params.toString();
 }
 
-// Resolve a page of matching titles from the configured source.
+// Load a page of matching titles from the configured source.
 export function searchMovies(query, options = {}) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return Promise.resolve({ ...EMPTY_SEARCH, query: q });
@@ -255,7 +255,7 @@ export function searchMovies(query, options = {}) {
   );
 }
 
-// Return typeahead candidates for the current input.
+// Return suggestions while the viewer types for the current input.
 export function suggestMovies(query, limit = 8, signal) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return Promise.resolve({ suggestions: [], query: q });
@@ -278,7 +278,7 @@ export function getMoviesByGenre(genreId, region) {
   );
 }
 
-// Resolve the bundled details for an offline title.
+// Read the bundled details for an offline title.
 function localDetails(id, watchRegion = WATCH_REGION) {
   const movie = fallbackMovies.find((m) => String(m.id) === String(id));
   if (!movie) return null;
@@ -310,7 +310,7 @@ function localDetails(id, watchRegion = WATCH_REGION) {
   };
 }
 
-// Fetch complete title metadata directly from TMDB.
+// Fetch complete title details directly from TMDB.
 function detailsFromClient(id, watchRegion) {
   // Prepare a fallback for unavailable remote details.
   const local = () => {
@@ -335,7 +335,7 @@ export async function getMovieDetails(id, watchRegion) {
   }, () => detailsFromClient(id, watchRegion));
 }
 
-// Persist a verdict choice for this title.
+// Save a verdict choice for this title.
 export async function submitMovieVerdict(tmdbId, verdictId) {
   const verdict = getVerdict(verdictId);
   if (!verdict) throw new Error("Invalid verdict");

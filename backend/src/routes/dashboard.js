@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { conflict } from "../services/library.js";
 
-// Mounted behind the admin router's session and role checks.
+// The parent router checks that the visitor is a signed-in admin before any handler in this file runs.
 const router = Router();
 const pageSize = 15;
 const role = z.enum(["user", "admin"]);
@@ -104,7 +104,7 @@ router.get("/rag", async (_req, res) => {
   res.json(await readIndex());
 });
 
-// Validate filters and bound the page number before reading title metadata.
+// Validate filters and bound the page number before reading title details.
 router.post("/rag/titles", async (req, res) => {
   const filters = z.object({
     search: z.string().trim().max(120),

@@ -41,7 +41,7 @@ function readSearchParams(searchParams) {
   return { q, sort, year, minRating, page };
 }
 
-// Serialize filters and pagination back into the URL.
+// Save the filters and page number in the URL so the link opens the same results.
 function writeSearchParams(prev, changes) {
   const next = new URLSearchParams(prev);
   Object.entries(changes).forEach(([key, value]) => {
@@ -94,7 +94,7 @@ function TitleSearch() {
   }
   const listKey = JSON.stringify([urlQuery, sort, year, minRating, watchRegionMeta.code]);
 
-  // Submit the current query and reset pagination.
+  // Submit the current query and go back to page one.
   const commitSearch = useCallback(
     (raw) => {
       const q = raw.trim();

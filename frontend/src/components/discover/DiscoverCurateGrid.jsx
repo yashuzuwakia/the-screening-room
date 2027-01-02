@@ -10,7 +10,7 @@ import "./DiscoverCurate.css";
 
 const limit = 20;
 
-// Admin search also caches metadata so a hidden title has a name when restored.
+// Save basic title details during admin search so the hidden list can display a name instead of just a number.
 async function lookupTitles(query, count, signal) {
   const { movies } = await adminSearchMovies(query, undefined, signal);
   return { suggestions: movies.slice(0, count) };

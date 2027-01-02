@@ -70,7 +70,7 @@ async function googleIdentity(credential, nonce, user = null) {
 // Build the public account and session response.
 const sessionFor = (user) => ({ user: toPublicUser(user), token: signToken(user) });
 
-// Resolve the verified Google identity to an app account.
+// Find the app account linked to the verified Google login.
 export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   const identity = await googleIdentity(credential, nonce);
   const linked = await prisma.googleIdentity.findUnique({

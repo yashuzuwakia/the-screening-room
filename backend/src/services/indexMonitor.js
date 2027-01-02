@@ -3,10 +3,10 @@ import { prisma } from "../lib/prisma.js";
 import { limits, budget } from "../indexBudget.js";
 import { TV_OFFSET } from "../utils/media.js";
 
-// Match the indexer's eligibility rule. Never retrieve plot text or vectors.
+// Only titles with a nonblank plot can enter the queue. Count them without loading the full plots or their numerical search data.
 const eligible = Prisma.sql`coalesce(trim(m.overview), '') <> ''`;
 
-// Read counts and the Pacific-day reservation ledger in one database snapshot.
+// Read the counts together so the cards describe the same moment. Use the indexer's Pacific date to find today's attempts.
 export async function readIndex() {
   try {
     const [row] = await prisma.$queryRaw`
@@ -32,7 +32,7 @@ export async function readIndex() {
   }
 }
 
-// Use literal substring matching and a stable tie-breaker for duplicate titles.
+// Treat characters like % as part of the title. When titles match, sort by ID so they stay in the same order across pages.
 export async function searchIndex({ search, format, status, page }, size) {
   const state = {
     indexed: Prisma.sql`p.movie_id IS NOT NULL`,

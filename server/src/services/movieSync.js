@@ -5,7 +5,7 @@ import { fromDbMovie, fromTmdbListItem, toDbMovieFields } from "../utils/movieDt
 
 const STALE_MS = config.movieStaleDays * 24 * 60 * 60 * 1000;
 
-// Store refreshed TMDB metadata.
+// Store refreshed TMDB details.
 export async function upsertMovieFromTmdb(tmdbId) {
   const data = await tmdbFetch(`/movie/${tmdbId}`, {
     append_to_response: "credits,videos",
