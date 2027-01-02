@@ -102,36 +102,81 @@ See [backend/README.md](./backend/README.md) for API routes.
 
 ---
 
-## Make a user an admin
+## Accounts, admin access and the database
 
-Admin users can curate Discover (pins, exclusions, reorder) and delete others’ community posts. The app checks `users.role === "admin"` on the JWT after login.
+### Where can I see my database?
 
-1. Register a normal account in the UI (`/login`).
-2. Promote the user in Postgres using **one** of:
+Start in the project root, the folder containing `docker-compose.yml`. Check which environment you are using before editing a user.
 
-**Prisma Studio (easiest)**
+| Environment | Where to look |
+|---|---|
+| Local app | With `VITE_USE_API=true` and an empty `VITE_API_URL` in `frontend/.env.local`, Vite forwards requests to the local backend. Check the host in `backend/.env` → `DATABASE_URL`. The Docker default is `localhost:5432/moviematch`. |
+| Live app | Vercel serves the frontend. Render runs the API. Open the [Supabase dashboard](https://supabase.com/dashboard), select the project used by the Render service, then open **Table Editor → public → users**. See the [Supabase database guide](https://supabase.com/docs/guides/database/overview). |
 
-```bash
-cd backend
+A local website can still use a remote API or database. Check for environment overrides before making changes. Keep connection strings, passwords, reset links and API keys private.
+
+**Local database browser** — Start Docker Desktop, then run these commands from the project root.
+
+```sh
+npm run db:up
 npm run db:studio
 ```
 
-Open the `users` table → edit your row → set **`role`** to `admin` → save.
+Open the URL printed by Prisma Studio and select **User**. Filter by the full email address. Studio uses the backend’s configured database. Stop Studio with Ctrl+C. For a new installation, complete the setup above first.
 
-**SQL**
+The app manages its own accounts in `public.users`. Supabase Authentication has a separate user list. Prisma Studio shows models such as **User**, **Rating** and **WatchlistItem**. For playlists and Spotlight articles, use the **SQL Editor** in Supabase or a local PostgreSQL client to inspect `library_private.playlists` and `library_private.articles`.
+
+### Make a user an admin
+
+The person needs a verified account in the target database. Give this role only to someone you trust with Discover curation, Spotlight publishing, comment moderation and account deletion. An app admin role grants no Supabase or Render dashboard access.
+
+1. Confirm the person's email and environment. In Prisma Studio, open **User** and check that `emailVerifiedAt` has a value.
+2. Set **role** to `admin` and save. To revoke access, set it back to `user`. Keep at least one trusted administrator.
+3. Ask the person to sign out and back in to refresh the interface. Check **Spotlight → Write an article** or **Profile → Discover**. The backend checks the current database role on protected requests.
+
+**SQL alternative** — In the Supabase SQL Editor, replace the example email and run this read-only lookup first. Verify the result identifies exactly one intended account.
 
 ```sql
-UPDATE users SET role = 'admin' WHERE email = 'you@example.com';
+SELECT id, email, display_name, role, email_verified_at
+FROM public.users
+WHERE email = 'person@example.com';
 ```
 
-Example with `docker compose` (adjust user/db if you changed defaults):
+Run only the statement for the change you intend. Replace both placeholders using the lookup result. Check the returned row. If no row comes back, recheck the project, ID, email, verification and current role.
 
-```bash
-docker compose exec -T db psql -U moviematch -d moviematch -c "UPDATE users SET role = 'admin' WHERE email = 'you@example.com';"
+**Grant admin access**
+
+```sql
+UPDATE public.users SET role = 'admin'
+WHERE id = 'account-id' AND email = 'person@example.com'
+  AND email_verified_at IS NOT NULL AND role = 'user'
+RETURNING id, email, role;
 ```
 
-3. **Sign out and sign in again** so a new JWT includes the `admin` role.
-4. In the UI: **Profile** shows an admin Discover curation card; **Discover** gets the curator controls when API mode is on.
+**Revoke admin access**
+
+```sql
+UPDATE public.users SET role = 'user'
+WHERE id = 'account-id' AND email = 'person@example.com' AND role = 'admin'
+RETURNING id, email, role;
+```
+
+### How do I sign in locally if I forgot my password?
+
+Use the reset page for the database that holds the account. With the default Docker setup, a live account and a local account are separate even if they use the same email address.
+
+- **Live account** — Use [Forgot password on the live site](https://the-screening-room-nu.vercel.app/forgot-password). For a Google-only account, choose Google on the [live sign-in page](https://the-screening-room-nu.vercel.app/login).
+- **Local account** — Look up the email in Prisma Studio. If there is no matching row, create a test account at [local sign-in](http://localhost:5173/login) after configuring email below. Verify the account using the email link.
+- **Google-only local account** — A blank `passwordHash` with a linked **GoogleIdentity** means the account uses Google. Set `GOOGLE_CLIENT_ID` in `backend/.env`, authorize `http://localhost:5173` as a JavaScript origin for that Google web client, restart the backend and use Google sign-in.
+
+**Local email recovery**
+
+1. Set `CLIENT_ORIGIN=http://localhost:5173`, `BREVO_API_KEY` and `AUTH_EMAIL_FROM` in `backend/.env`. Use a Brevo API key and a verified sender address. If you use a different frontend port, match it in `CLIENT_ORIGIN`. Keep these credentials out of frontend files and Git.
+2. Start the database with `npm run db:up`, then start or restart both servers with `npm run dev`. Check [local email configuration](http://localhost:5000/api/auth/password-reset/config). `emailConfigured: true` means both email settings are present. Delivery also depends on the provider accepting them.
+3. Open [local Forgot password](http://localhost:5173/forgot-password), enter your account email and select **Request reset link**. Open the email on the computer running the app. The link should point to your local frontend.
+4. Choose a new password of at least eight characters and at most 72 UTF-8 bytes. The link expires after 60 minutes by default. A successful reset invalidates earlier sessions and other reset links. Sign in again.
+
+If the email never arrives, check spam, the account’s sign-in method, the sender configuration and backend delivery logs. The request page gives the same response for unknown addresses. The local app needs working email delivery for password resets. The database stores a one-way password hash. Never paste a password into `passwordHash` or copy production credentials into a test account.
 
 ---
 
