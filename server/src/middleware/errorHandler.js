@@ -1,3 +1,4 @@
+// Convert route failures to consistent HTTP error responses.
 export function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 

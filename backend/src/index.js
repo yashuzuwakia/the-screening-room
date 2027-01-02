@@ -9,6 +9,7 @@ import { requestPrivacyCleanup } from "./services/privacyService.js";
 
 const app = createApp();
 
+// Prepare plot search and run indexing outside the request path.
 async function prepareSearch() {
   const run = promisify(execFile);
   const cwd = fileURLToPath(new URL("../", import.meta.url));
@@ -25,6 +26,7 @@ async function prepareSearch() {
   }
 }
 
+// Initialize dependencies and start the HTTP listener.
 async function start() {
   try {
     await prisma.$connect();

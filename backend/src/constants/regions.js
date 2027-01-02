@@ -17,6 +17,7 @@ export const REGION_CODES = [
   "SG",
 ];
 
+// Normalize the country code used for streaming availability.
 export function normalizeWatchRegion(code, fallback = "US") {
   const upper = code?.toUpperCase();
   if (upper && REGION_CODES.includes(upper)) return upper;

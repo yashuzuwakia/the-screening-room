@@ -1,6 +1,7 @@
 import { ListOrdered, RotateCcw } from "lucide-react";
 import "./DiscoverCurate.css";
 
+// Expose edit and reset actions for the current catalog scope.
 export default function DiscoverCurateBar({ enabled, onToggle, busy, hint, onResetDefault, resetBusy }) {
   return <div className="discover-curate-bar">
     <div className="discover-curate-bar__main">

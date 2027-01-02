@@ -14,12 +14,14 @@ export const SEARCH_SORT_OPTIONS = SEARCH_SORTS.map((value) => ({
   label: SORT_LABELS[value],
 }));
 
+// Extract the year used by date filters.
 function parseYear(movie) {
   const y = movie.year ?? movie.releaseDate?.slice(0, 4);
   const n = Number(y);
   return Number.isFinite(n) ? n : null;
 }
 
+// Apply date and rating constraints before sorting.
 export function filterSearchMovies(movies, { minRating, yearFrom, yearTo } = {}) {
   const min = minRating != null && minRating !== "" ? Number(minRating) : null;
   const from = yearFrom != null && yearFrom !== "" ? Number(yearFrom) : null;
@@ -34,6 +36,7 @@ export function filterSearchMovies(movies, { minRating, yearFrom, yearTo } = {})
   });
 }
 
+// Score title similarity to the search text.
 function relevanceScore(movie, query) {
   const q = query.trim().toLowerCase();
   const tokens = q.split(/\s+/).filter(Boolean);
@@ -55,6 +58,7 @@ function relevanceScore(movie, query) {
   return score;
 }
 
+// Order matches by textual relevance.
 export function rankSearchResults(movies, query) {
   return [...movies].sort((a, b) => {
     const diff = relevanceScore(b, query) - relevanceScore(a, query);
@@ -63,6 +67,7 @@ export function rankSearchResults(movies, query) {
   });
 }
 
+// Select a comparator for the requested search order.
 export function sortSearchMovies(movies, sortKey) {
   const key = SEARCH_SORTS.includes(sortKey) ? sortKey : "relevance";
   if (key === "relevance") return movies;
@@ -79,6 +84,7 @@ export function sortSearchMovies(movies, sortKey) {
   });
 }
 
+// Run filtering and sorting in the same order for each page.
 export function applySearchOptions(movies, query, options = {}) {
   let next = filterSearchMovies(movies, options);
   const sort = options.sort ?? "relevance";
@@ -87,6 +93,7 @@ export function applySearchOptions(movies, query, options = {}) {
   return next;
 }
 
+// Encode the current search options for navigation.
 export function buildSearchQueryString({ q, sort, year, minRating, page }) {
   const params = new URLSearchParams();
   if (q) params.set("q", q);

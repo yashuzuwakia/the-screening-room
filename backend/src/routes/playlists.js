@@ -63,7 +63,9 @@ router.get("/", requireAuth, async (req, res) => {
     ORDER BY updated DESC`,
   );
 });
+// Serve link preview metadata through the visibility-aware handler.
 router.get("/:id/preview", preview);
+// Return the cover used by shared links.
 router.get("/:id/cover", cover);
 /** Allow guest links while returning the same 404 for private and missing lists. */
 router.get("/:id", optionalAuth, async (req, res) => {
@@ -154,7 +156,9 @@ async function write(req, res) {
   });
   res.json({ id });
 }
+// Use the same validation path for new and edited playlists.
 router.post("/", requireAuth, write);
+// Apply the shared writer to an existing playlist ID.
 router.put("/:id", requireAuth, write);
 /** Delete only the owner’s list. The database removes its bookmarks automatically. */
 router.delete("/:id", requireAuth, async (req, res) => {

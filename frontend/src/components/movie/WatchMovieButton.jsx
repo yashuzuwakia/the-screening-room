@@ -6,6 +6,7 @@ import { getMovieDetails } from "../../services/movieService";
 import { justWatchSearchUrl } from "../../utils/streamingLinks";
 import "./WatchMovieButton.css";
 
+// Show available viewing services for the chosen title.
 function WatchMovieMenu({ id, movie, watchRegion, watchRegionMeta, providers, loading, onClose }) {
   const justWatch = justWatchSearchUrl(movie.title, watchRegion);
 
@@ -66,6 +67,7 @@ export default function WatchMovieButton({
   const listedProviders = providersProp ?? movie.providers;
   const rootRef = useRef(null);
   const shouldFetch = open && listedProviders == null;
+  // Request availability for the current region.
   const loadProviders = useCallback(
     () => shouldFetch ? getMovieDetails(movie.id, watchRegion) : Promise.resolve(null),
     [shouldFetch, movie.id, watchRegion],
@@ -76,6 +78,7 @@ export default function WatchMovieButton({
 
   useEffect(() => {
     if (!open) return undefined;
+    // Dismiss the provider menu on outside interaction.
     const onDoc = (e) => {
       if (!rootRef.current?.contains(e.target)) setOpen(false);
     };
@@ -83,6 +86,7 @@ export default function WatchMovieButton({
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
+  // Open or close the menu and trigger any required lookup.
   const toggle = (event) => {
     event.preventDefault();
     event.stopPropagation();

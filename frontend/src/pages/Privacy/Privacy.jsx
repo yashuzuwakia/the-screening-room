@@ -1,5 +1,6 @@
 import { PRIVACY_EMAIL as email } from "../../constants/privacy";
 
+// Present the app's privacy and data handling information.
 export default function Privacy() {
   return (
     <article className="container page" style={{ maxWidth: "52rem", lineHeight: 1.7 }}>

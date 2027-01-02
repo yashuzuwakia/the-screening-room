@@ -1,8 +1,10 @@
 import { useAsync } from "../../hooks/useAsync";
 import { apiFetch } from "../../services/apiClient";
 
+// Fetch the viewer's private preference summary.
 const fetchTaste = signal => apiFetch("/recommendations/taste", { signal });
 
+// Display taste signals derived from viewing activity.
 export default function MovieTaste() {
   const { data, error } = useAsync(fetchTaste);
   return <section className="profile__section" aria-labelledby="taste-title">

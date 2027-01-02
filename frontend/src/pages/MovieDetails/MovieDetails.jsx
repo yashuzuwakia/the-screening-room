@@ -22,6 +22,7 @@ import MovieDiscoverAdmin from "../../components/discover/MovieDiscoverAdmin";
 import { providerWatchUrl } from "../../utils/streamingLinks.js";
 import "./MovieDetails.css";
 
+// Combine title metadata with viewing and community actions.
 export default function MovieDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export default function MovieDetails() {
   const { data: movie, isLoading, error } = useMovieDetails(id);
   const [crowdOverride, setCrowdOverride] = useState(null);
 
+  // Keep the displayed title in sync with rating changes.
   const movieWithCrowd = useMemo(() => {
     if (!movie) return null;
     const useOverride = crowdOverride && crowdOverride.movieId === movie.id;

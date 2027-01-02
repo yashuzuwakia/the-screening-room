@@ -11,6 +11,7 @@ import Editor from "./Editor";
 import "./Spotlight.css";
 
 const categories = ["Top 10", "News", "Buzz", "Hidden gems", "Opinion", "Behind the scenes"];
+// Format article timestamps for display.
 const date = value => new Date(value).toLocaleDateString("en-GB", { dateStyle: "medium" });
 
 // Clear private activity and editor state whenever the viewer changes.
@@ -26,7 +27,9 @@ function Page({ id, admin }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [revision, setRevision] = useState(0);
+  // Fetch the selected Spotlight feed.
   const fetchFeed = useCallback(signal => apiFetch("/spotlight", { signal }), []);
+  // Load a single article for its route.
   const fetchArticle = useCallback(signal => id && id !== "new"
     ? apiFetch("/spotlight/" + id, { signal }) : Promise.resolve(null), [id]);
   const feed = useAsync(fetchFeed);
@@ -133,6 +136,7 @@ function Reader({ item, admin }) {
   const login = useMovieActionLogin();
   const base = "/spotlight/" + row.id;
   const poll = row.content.poll;
+  // Run the selected article interaction and update feedback.
   async function act(path, method, body) {
     if (!isSignedIn) return login();
     setBusy(true);

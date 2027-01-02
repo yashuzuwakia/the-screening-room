@@ -30,10 +30,13 @@ const SURPRISE_MOOD_ID = "surprise";
 const STEP_GENRES = 1;
 const STEP_PLATFORMS = 2;
 
+// Recognize the option that leaves mood unrestricted.
 const isSurpriseMood = (moodId) => moodId === SURPRISE_MOOD_ID;
 
+// Toggle membership in a multi-select preference.
 const toggleItem = (list, item) => (list.includes(item) ? list.filter((i) => i !== item) : [...list, item]);
 
+// Render one selectable wizard choice.
 function OptionCard({ selected, onClick, className = "", children }) {
   return (
     <motion.button
@@ -54,6 +57,7 @@ function OptionCard({ selected, onClick, className = "", children }) {
   );
 }
 
+// Resolve the branding for a streaming service.
 function PlatformMark({ platform }) {
   const Icon = platform.Icon;
   const [failed, setFailed] = useState(false);
@@ -68,10 +72,12 @@ function PlatformMark({ platform }) {
   );
 }
 
+// Offer genre choices related to the current mood.
 function suggestedGenres(moodId) {
   return (getMood(moodId)?.genreIds ?? []).filter((id) => WIZARD_GENRE_IDS.includes(id));
 }
 
+// Coordinate wizard steps, saved progress and final preferences.
 export default function RecommendationFlow() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -130,6 +136,7 @@ export default function RecommendationFlow() {
 
   const step = STEPS[stepIndex];
 
+  // Move to a specific step.
   const goTo = (index) => setStepIndex(Math.max(0, Math.min(STEPS.length - 1, index)));
 
   /** Surprise Me skips genre step — empty genres, jump to platforms (STEP_PLATFORMS). */
@@ -143,6 +150,7 @@ export default function RecommendationFlow() {
     setTimeout(() => goTo(surprise ? STEP_PLATFORMS : STEP_GENRES), AUTO_ADVANCE_MS);
   };
 
+  // Return to the previous stage of the flow.
   const goBack = () => {
     if (stepIndex === STEP_PLATFORMS && isSurpriseMood(prefs.mood)) {
       goTo(0);
@@ -151,12 +159,14 @@ export default function RecommendationFlow() {
     goTo(stepIndex - 1);
   };
 
+  // Update the selected streaming services.
   const togglePlatform = (id) =>
     setPrefs((current) => {
       if (id === "any") return { ...current, platforms: current.platforms.includes("any") ? [] : ["any"] };
       return { ...current, platforms: toggleItem(current.platforms.filter((p) => p !== "any"), id) };
     });
 
+  // Convert the completed choices into a results request.
   const finish = (runtime) => {
     const finalPrefs = { ...prefs, runtime };
     setPrefs(finalPrefs);

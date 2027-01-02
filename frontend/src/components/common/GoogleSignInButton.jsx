@@ -4,6 +4,7 @@ import "./GoogleSignInButton.css";
 
 let scriptLoad;
 
+// Load the Google identity script before mounting the button.
 function loadGoogle() {
   if (window.google?.accounts?.id) return Promise.resolve(window.google.accounts.id);
   if (!scriptLoad) {
@@ -30,6 +31,7 @@ function loadGoogle() {
   return scriptLoad;
 }
 
+// Coordinate the login challenge and Google button lifecycle.
 export default function GoogleSignInButton({ confirmGoogle = false, onCredential }) {
   const container = useRef(null);
   const submitting = useRef(false);
@@ -66,6 +68,7 @@ export default function GoogleSignInButton({ confirmGoogle = false, onCredential
           client_id: challenge.clientId,
           nonce: challenge.nonce,
           auto_select: false,
+          // Pass the returned credential through the app's sign-in flow.
           callback: ({ credential }) => {
             if (credential) void complete(credential, challenge.nonce, () => !cancelled);
           },

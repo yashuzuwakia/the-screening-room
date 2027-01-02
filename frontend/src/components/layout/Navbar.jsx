@@ -6,14 +6,17 @@ import { useWatchlist } from "../../hooks/useWatchlist";
 import { useProfile } from "../../hooks/useProfile";
 import MovieSearchBar from "../common/MovieSearchBar";
 
+// Style links according to the active route.
 const navClass = ({ isActive }) => `navbar__link${isActive ? " is-active" : ""}`;
 
+// Coordinate desktop navigation, search and account controls.
 export default function Navbar() {
   const { items } = useWatchlist();
   const { isSignedIn } = useProfile();
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 8);
 
   useEffect(() => {
+    // Update the header appearance as the viewport moves.
     const onScroll = () => setIsScrolled(window.scrollY > 8);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);

@@ -1,5 +1,6 @@
 import "./common.css";
 
+// Display a loading state while a route initializes.
 export default function PageLoader({ label = "Loading…" }) {
   return (
     <div className="page-loader" role="status">

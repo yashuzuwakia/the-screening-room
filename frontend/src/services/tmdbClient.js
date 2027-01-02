@@ -5,6 +5,7 @@ const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 export const isTmdbConfigured = Boolean(API_KEY);
 
 export class TmdbError extends Error {
+  // Carry TMDB failure details into the client error flow.
   constructor(message, status) {
     super(message);
     this.name = "TmdbError";
@@ -15,6 +16,7 @@ export class TmdbError extends Error {
 // Requests are cached per URL for the session so navigating back and forth doesn't refetch.
 const cache = new Map();
 
+// Prepare the TMDB query and manage request reuse.
 export function tmdbFetch(path, params = {}, { signal } = {}) {
   if (!isTmdbConfigured) {
     return Promise.reject(new TmdbError("TMDB API key is not configured", 0));
@@ -29,6 +31,7 @@ export function tmdbFetch(path, params = {}, { signal } = {}) {
   });
 
   const cacheKey = url.toString();
+  // Fetch and decode one response with cancellation support.
   const requestMovieData = () => fetch(url, { signal }).then((response) => {
     if (!response.ok) {
       throw new TmdbError(`TMDB request failed (${response.status})`, response.status);
@@ -44,4 +47,5 @@ export function tmdbFetch(path, params = {}, { signal } = {}) {
   return cache.get(cacheKey);
 }
 
+// Build a sized image URL or return null for missing artwork.
 export const tmdbImage = (path, size = "w500") => (path ? `${IMAGE_BASE}/${size}${path}` : null);

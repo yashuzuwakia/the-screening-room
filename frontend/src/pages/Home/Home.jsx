@@ -12,6 +12,7 @@ import ContinueFindBanner from "../../components/home/ContinueFindBanner";
 import LastResultsBanner from "../../components/home/LastResultsBanner";
 import "./Home.css";
 
+// Compose the home page and entry points into discovery.
 export default function Home() {
   const { watchRegionMeta } = useProfile();
   const { data: globalPopular, isLoading: globalLoading, preview: globalPreview } = useTrendingMovies();

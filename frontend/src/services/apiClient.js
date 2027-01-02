@@ -4,6 +4,7 @@ export const API_BASE = import.meta.env.PROD && configuredBase === "https://the-
   ? "/api" : configuredBase;
 export const AUTH_STORAGE_KEY = "moviematch:token";
 
+// Read the current session credential from browser storage.
 export function getAuthToken() {
   try {
     return localStorage.getItem(AUTH_STORAGE_KEY);
@@ -12,11 +13,13 @@ export function getAuthToken() {
   }
 }
 
+// Persist a new credential or clear it at sign-out.
 export function setAuthToken(token) {
   if (token) localStorage.setItem(AUTH_STORAGE_KEY, token);
   else localStorage.removeItem(AUTH_STORAGE_KEY);
 }
 
+// Coordinate authentication, request cancellation and API error handling.
 export async function apiFetch(path, { method = "GET", body, auth = true, signal } = {}) {
   const headers = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -26,6 +29,7 @@ export async function apiFetch(path, { method = "GET", body, auth = true, signal
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
+  // Rebuild the HTTP request for each permitted attempt.
   const request = () => fetch(`${API_BASE}${path}`, {
     method,
     headers,
@@ -75,4 +79,5 @@ export async function apiFetch(path, { method = "GET", body, auth = true, signal
   return data;
 }
 
+// Choose the backend when the build enables it or supplies an API URL.
 export const isApiMode = () => import.meta.env.VITE_USE_API === "true" || Boolean(import.meta.env.VITE_API_URL?.trim());

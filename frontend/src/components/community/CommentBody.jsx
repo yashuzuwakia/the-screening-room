@@ -1,9 +1,11 @@
 import "./CommentBody.css";
 
+// Identify animated attachments that need GIF handling.
 function isGifUrl(url) {
   return /\.gif(\?|$)/i.test(url) || /giphy\.com|tenor\.com/i.test(url);
 }
 
+// Render discussion text and attachments together.
 export default function CommentBody({ body, mediaUrls = [], className = "" }) {
   const text = body?.trim() ?? "";
   const media = mediaUrls.filter(Boolean);

@@ -17,6 +17,7 @@ import { mergeCuratedDiscover } from "./curatedMovies.js";
 
 const STALE_MS = config.movieStaleDays * 24 * 60 * 60 * 1000;
 
+// Insert or refresh a local title from TMDB metadata.
 export async function upsertMovieFromTmdb(tmdbId) {
   const data = await fetchTitle(tmdbId, "credits,videos");
 
@@ -28,6 +29,7 @@ export async function upsertMovieFromTmdb(tmdbId) {
   });
 }
 
+// Ensure referenced titles have local records.
 export async function ensureMoviesSynced(tmdbIds) {
   const unique = [...new Set(tmdbIds)];
   if (!unique.length) return;
@@ -47,6 +49,7 @@ export async function ensureMoviesSynced(tmdbIds) {
   await Promise.all(stale.slice(0, 25).map((id) => upsertMovieFromTmdb(id).catch((e) => console.warn("sync", id, e.message))));
 }
 
+// Reuse cached details and batch-insert missing list entries.
 export async function enrichMoviesFromDb(movies) {
   const ids = movies.map((m) => m.tmdbId ?? m.id);
   if (!ids.length) return [];
@@ -75,6 +78,7 @@ export async function enrichMoviesFromDb(movies) {
   });
 }
 
+// Resolve full details for the requested title and viewing region.
 export async function getMovieDetails(tmdbId, watchRegion) {
   const [row, data] = await Promise.all([
     prisma.movie.findUnique({ where: { tmdbId } }),
@@ -123,6 +127,7 @@ export async function getMovieDetails(tmdbId, watchRegion) {
   };
 }
 
+// Select a usable country code or the configured fallback.
 function normalizeRegion(region, fallback) {
   const code = (region || fallback || "US").toUpperCase();
   return /^[A-Z]{2}$/.test(code) ? code : fallback || "US";
@@ -136,6 +141,7 @@ export async function listGlobalPopular() {
   return enrichMoviesFromDb(merged);
 }
 
+// Merge discovery pages before balancing movies and series.
 async function discoverMoviesForRegion(discoverParams, { limit = 40, pages = 3 } = {}) {
   const pageNums = Array.from({ length: pages }, (_, i) => i + 1);
   const responses = await Promise.all(
@@ -170,6 +176,7 @@ export async function listTrending(region) {
   return enrichMoviesFromDb(merged);
 }
 
+// Return the normal pagination shape for an empty query.
 function emptySearchResult(query) {
   return {
     movies: [],
@@ -181,6 +188,7 @@ function emptySearchResult(query) {
   };
 }
 
+// Normalize search filters and pagination before querying TMDB.
 function parseSearchOptions(options = {}) {
   const page = Math.min(Math.max(Number(options.page) || 1, 1), 40);
   const year = options.year != null && options.year !== "" ? Number(options.year) : null;
@@ -200,6 +208,7 @@ function parseSearchOptions(options = {}) {
   };
 }
 
+// Rank and enrich matching titles for the requested page.
 export async function searchMovies(query, options = {}) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return emptySearchResult(q);
@@ -257,6 +266,7 @@ export async function suggestMovies(query, limit = 8) {
   return { suggestions, query: q };
 }
 
+// Combine regional genre results with editorial pins and exclusions.
 export async function listByGenre(genreId, region) {
   const resolved = normalizeRegion(region, config.watchRegion);
   const params = genreDiscoverQuery(resolved, genreId);

@@ -16,11 +16,13 @@ const groups = ["hi","ta","en","hi","te","en","ko","en","ml","en","ja","kn","fr"
 const stateFile = "progress.local";
 const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile)) :
   { pages: {}, cursor: 0, pending: [], submitted: 0 };
+// Checkpoint progress so a later worker run can resume.
 function save() {
   writeFileSync("next.local", JSON.stringify(state), {flush:true});
   renameSync("next.local", stateFile);
 }
 
+// Read catalog metadata for the offline indexing worker.
 async function tmdb(path, params) {
   const query = new URLSearchParams({...params, api_key: TMDB_API_KEY});
   await pause(250);
@@ -29,6 +31,7 @@ async function tmdb(path, params) {
   return res.json();
 }
 
+// Gather unindexed titles from the rotating discovery groups.
 async function collect(db, size) {
   const { toDbMovieFields } = await import("../src/utils/movieDto.js");
   while (state.pending.length < size) {
@@ -47,6 +50,7 @@ async function collect(db, size) {
       const film = await tmdb("movie/"+id,{append_to_response:"credits,keywords"})
         .catch(e => { if (e.message !== "TMDB 404") throw e; });
       if (!film?.overview || film.adult) continue;
+      // Extract readable credit and metadata labels.
       const names = (items=[]) => items.map(x=>x.name).join(", ");
       const source = ["Film: "+film.title, film.original_title, film.release_date, lang,
         names(film.production_countries), names(film.genres), names(film.keywords?.keywords?.slice(0,16)),
@@ -60,6 +64,7 @@ async function collect(db, size) {
   }
 }
 
+// Submit or import a batch according to the worker command and checkpoint.
 async function main() {
   console.log("Local settings", {TMDB:!!TMDB_API_KEY, Supabase:!!url, Gemini:!!apiKey, submitted:state.submitted, job:state.job});
   if (!["pilot","build","check"].includes(mode)) return;

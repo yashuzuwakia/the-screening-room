@@ -4,6 +4,7 @@ import { refreshCommunityStats } from "./ratingService.js";
 
 const dayMs = 24 * 60 * 60 * 1000;
 
+// Remove the account and handle its associated records.
 export async function deleteAccount(email, operatorId) {
   return prisma.$transaction(async (tx) => {
     const [account] = await tx.$queryRaw`SELECT id FROM users WHERE email = ${email} FOR UPDATE`;
@@ -44,6 +45,7 @@ export async function deleteAccount(email, operatorId) {
   }, { timeout: 30000 });
 }
 
+// Process pending privacy work and retained data.
 export async function runPrivacyCleanup() {
   const cutoff = new Date(Date.now() - 90 * dayMs);
   await prisma.recommendationSession.deleteMany({ where: { createdAt: { lte: cutoff } } });
@@ -62,6 +64,7 @@ export async function runPrivacyCleanup() {
 
 let cleanup;
 
+// Request a cleanup pass outside the main user workflow.
 export function requestPrivacyCleanup() {
   cleanup ??= runPrivacyCleanup()
     .catch((error) => console.error("[privacy] Cleanup failed:", error.message))

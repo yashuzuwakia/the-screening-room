@@ -5,9 +5,11 @@ import PageLoader from "../../components/common/PageLoader";
 import { useAsync } from "../../hooks/useAsync";
 import { useProfile } from "../../hooks/useProfile";
 import { apiFetch } from "../../services/apiClient";
+import RagMonitor from "./RagMonitor";
 import "./Dashboard.css";
 
 const sections = {
+  rag: "RAG monitoring",
   users: "Users",
   posts: "Community posts",
   replies: "Replies",
@@ -37,7 +39,8 @@ export default function Dashboard() {
       {Object.entries(sections).map(([key, label]) =>
         <button key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>)}
     </nav>
-    <Directory key={userId + section} section={section} userId={userId} />
+    {section === "rag" ? <RagMonitor key={userId} /> :
+      <Directory key={userId + section} section={section} userId={userId} />}
   </div>;
 }
 
@@ -49,16 +52,19 @@ function Directory({ section, userId }) {
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  // Request one page using the submitted filters.
   const load = useCallback(signal => apiFetch("/admin/dashboard/list", {
     method: "POST", body: { section, ...filters }, signal,
   }), [section, filters]);
   const { data, error, isLoading } = useAsync(load, revision);
 
+  // Return to page one when a filter changes.
   function update(changes) {
     setNotice("");
     setFilters({ ...filters, page: 1, ...changes });
   }
 
+  // Confirm the moderation action and refresh the affected page.
   async function apply(action) {
     if (busy || !window.confirm(action.confirm)) return;
     setBusy(true);

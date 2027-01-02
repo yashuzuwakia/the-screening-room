@@ -1,3 +1,4 @@
+// Keep menu destinations together so navigation surfaces use consistent paths.
 import { Bookmark, Compass, Home, Newspaper, UserRound, Users } from "lucide-react";
 
 /** Set true to show Community in nav again (routes stay at /community). */

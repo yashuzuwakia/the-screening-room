@@ -18,6 +18,7 @@ export const HOW_IT_WORKS = [
   },
 ];
 
+// Construct a sized image URL for home page artwork.
 const unsplash = (id) => `https://images.unsplash.com/${id}?w=800&fit=crop&q=70`;
 
 export const HERO_COLLAGE = [

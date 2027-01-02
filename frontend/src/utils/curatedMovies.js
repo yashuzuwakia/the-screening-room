@@ -3,6 +3,7 @@ import { tmdbFetch, isTmdbConfigured } from "../services/tmdbClient.js";
 import { normalizeMovie } from "../services/normalize.js";
 import { fallbackMovies } from "../data/fallbackMovies.js";
 
+// Apply editorial fields over catalog defaults.
 function applyOverrides(movie, entry) {
   const patch = entry?.overrides;
   if (!patch || typeof patch !== "object") return movie;
@@ -15,6 +16,7 @@ function applyOverrides(movie, entry) {
   return next;
 }
 
+// Prefer bundled movies before requesting a film from TMDB.
 async function movieFromTmdbId(tmdbId) {
   const id = Number(tmdbId);
   if (!Number.isFinite(id) || id <= 0) return null;
@@ -33,6 +35,7 @@ async function movieFromTmdbId(tmdbId) {
   }
 }
 
+// Resolve static entries in rank order and skip unavailable movies.
 async function resolveCuratedEntries(entries = []) {
   const sorted = [...entries].sort((a, b) => (a.position ?? 999) - (b.position ?? 999));
   const resolved = [];
@@ -49,6 +52,7 @@ async function resolveCuratedEntries(entries = []) {
   return resolved;
 }
 
+// In client-only mode, prepend static picks and deduplicate the base feed.
 export async function mergeCuratedDiscover(baseMovies, region, context = {}) {
   const slot = findCuratedSlot(region, context);
   if (!slot?.entries?.length) return baseMovies;

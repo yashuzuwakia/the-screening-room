@@ -37,6 +37,7 @@ router.use((req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   next();
 });
+// Validate article IDs before querying the database.
 router.param("id", (req, res, next, id) => {
   if (!uuid.safeParse(id).success) return res.status(404).json({ error: "Article unavailable" });
   next();
@@ -115,6 +116,7 @@ router.put("/:id", requireAuth, requireAdmin, async (req, res) => {
   res.json({ id });
 });
 
+// Restrict article removal to administrators.
 router.delete("/:id", requireAuth, requireAdmin, async (req, res) => {
   const revision = z.number().int().positive().parse(req.body?.revision);
   const deleted = await prisma.$executeRaw`DELETE FROM library_private.articles
@@ -133,6 +135,7 @@ async function onPublished(id, action) {
   });
 }
 
+// Record the authenticated viewer's reaction.
 router.put("/:id/reaction", requireAuth, async (req, res) => {
   const { id } = req.params;
   const { liked, saved, vote, revision } = reaction.parse(req.body);
@@ -147,6 +150,7 @@ router.put("/:id/reaction", requireAuth, async (req, res) => {
   res.sendStatus(204);
 });
 
+// Attach the current account to the submitted comment.
 router.post("/:id/comments", requireAuth, async (req, res) => {
   const body = z.string().trim().min(1).max(1200).parse(req.body?.body);
   await onPublished(req.params.id, db => db.$executeRaw`INSERT INTO library_private.comments(id,article,viewer,body)
@@ -154,6 +158,7 @@ router.post("/:id/comments", requireAuth, async (req, res) => {
   res.sendStatus(204);
 });
 
+// Apply comment removal permissions inside the selected article.
 router.delete("/:id/comments/:comment", requireAuth, async (req, res) => {
   const comment = uuid.parse(req.params.comment);
   await prisma.$executeRaw`DELETE FROM library_private.comments WHERE article=${req.params.id}::uuid
@@ -161,6 +166,7 @@ router.delete("/:id/comments/:comment", requireAuth, async (req, res) => {
   res.sendStatus(204);
 });
 
+// Translate Spotlight-specific failures before passing other errors upstream.
 router.use((error, req, res, next) => {
   if (error instanceof z.ZodError) return res.status(400).json({ error: error.flatten() });
   next(error);

@@ -32,6 +32,7 @@ import { preferencesToSearch } from "../../utils/preferences";
 import { formatRating } from "../../utils/format";
 import "./Profile.css";
 
+// Identify the most frequent genre in the selection.
 function topGenre(movies) {
   const counts = {};
   movies.flatMap((m) => m.genreIds ?? []).forEach((id) => (counts[id] = (counts[id] ?? 0) + 1));
@@ -39,11 +40,13 @@ function topGenre(movies) {
   return id ? getGenreName(Number(id)) : null;
 }
 
+// Calculate a summary score for the profile.
 function averageRating(movies) {
   const rated = movies.filter((m) => m.rating);
   return rated.length ? rated.reduce((sum, m) => sum + m.rating, 0) / rated.length : null;
 }
 
+// Summarize a previous search by its chosen preferences.
 const describeSearch = (prefs) =>
   [
     ...getGenreNames(prefs.genres),
@@ -53,6 +56,7 @@ const describeSearch = (prefs) =>
     .filter(Boolean)
     .join(" · ");
 
+// Format the account creation date for display.
 function formatMemberSince(iso) {
   if (!iso) return null;
   const date = new Date(iso);
@@ -60,6 +64,7 @@ function formatMemberSince(iso) {
   return new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric", year: "numeric" }).format(date);
 }
 
+// Coordinate account details, preferences and personal activity.
 export default function Profile() {
   const {
     name,
@@ -243,6 +248,7 @@ export default function Profile() {
   );
 }
 
+// Render the account's title collection.
 function AccountMovies() {
   return <>
     <MovieTaste />

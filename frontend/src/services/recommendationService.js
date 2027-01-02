@@ -14,18 +14,21 @@ const EXTRA_CANDIDATE_PAGES = [3, 4, 5];
 const DEEP_CANDIDATE_PAGES = [6, 7];
 const THEATRICAL_WINDOW_DAYS = 60;
 
+// Compute the discovery date cutoff.
 function isoDaysAgo(days) {
   const date = new Date();
   date.setDate(date.getDate() - days);
   return date.toISOString().slice(0, 10);
 }
 
+// Skip titles already excluded by the viewer.
 function withoutExcluded(movies, excludeIds) {
   if (!excludeIds?.length) return movies;
   const blocked = new Set(excludeIds.map(Number));
   return movies.filter((m) => !blocked.has(m.id));
 }
 
+// Collect multiple pages for one discovery query.
 async function discoverPages(params, pageNumbers = CANDIDATE_PAGES) {
   const pages = await Promise.all(
     pageNumbers.map(page => discoverTitles(tmdbFetch, params, page)),
@@ -37,6 +40,7 @@ async function discoverPages(params, pageNumbers = CANDIDATE_PAGES) {
     .map(normalizeMovie);
 }
 
+// Assemble candidates for browser-side scoring.
 async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
   const watchRegion = prefs.watchRegion || WATCH_REGION;
   const mood = getMood(prefs.mood);
@@ -85,6 +89,7 @@ async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
   return { candidates, context: { runtimeFiltered: true, platformFiltered: true } };
 }
 
+// Score client candidates against the current preferences.
 async function recommendationsFromClient(prefs) {
   const startedAt = performance.now();
   const excludeIds = prefs.excludeIds ?? [];
@@ -132,6 +137,7 @@ async function recommendationsFromClient(prefs) {
   };
 }
 
+// Choose API recommendations or the local recommendation path.
 export async function getRecommendations(prefs) {
   if (isApiMode()) {
     try {

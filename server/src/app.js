@@ -10,6 +10,7 @@ import watchlistRoutes from "./routes/watchlist.js";
 import recommendationRoutes from "./routes/recommendations.js";
 import communityRoutes from "./routes/community.js";
 
+// Build the middleware and route stack separately so tests can use an isolated port.
 export function createApp() {
   const app = express();
 

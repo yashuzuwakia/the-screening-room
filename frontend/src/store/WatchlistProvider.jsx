@@ -6,6 +6,7 @@ import { apiFetch, getAuthToken, isApiMode } from "../services/apiClient.js";
 
 const STORAGE_KEY = "moviematch:watchlist";
 
+// Convert a catalog result into a saved-title entry.
 const toEntry = (movie) => ({
   id: movie.id ?? movie.tmdbId,
   title: movie.title,
@@ -18,6 +19,7 @@ const toEntry = (movie) => ({
   addedAt: movie.addedAt ?? Date.now(),
 });
 
+// Expose account-aware watchlist data and mutations to descendants.
 export default function WatchlistProvider({ children }) {
   const [localItems, setItems] = useLocalStorage(STORAGE_KEY, []);
   const { isSignedIn } = useProfile();
@@ -28,6 +30,7 @@ export default function WatchlistProvider({ children }) {
   const synced = !token || remote?.token === token;
 
   const [revision, setRevision] = useState(0);
+  // Refresh the saved collection from its current source.
   const reload = useCallback(() => {
     setRemote(null);
     setRevision(n => n + 1);
@@ -43,8 +46,10 @@ export default function WatchlistProvider({ children }) {
     return () => controller.abort();
   }, [token, revision]);
 
+  // Check membership by catalog ID.
   const has = (id) => items.some((item) => item.id === id);
 
+  // Save a title in the active collection.
   const add = async (movie) => {
     if (apiMode) {
       if (!token) return;
@@ -58,6 +63,7 @@ export default function WatchlistProvider({ children }) {
     setItems((current) => (current.some((i) => i.id === movie.id) ? current : [toEntry(movie), ...current]));
   };
 
+  // Drop one title from the active collection.
   const remove = async (id) => {
     if (apiMode) {
       if (!token) return;
@@ -70,8 +76,10 @@ export default function WatchlistProvider({ children }) {
     setItems((current) => current.filter((item) => item.id !== id));
   };
 
+  // Choose add or remove based on membership.
   const toggle = async (movie) => (has(movie.id) ? remove(movie.id) : add(movie));
 
+  // Remove selected IDs as a group.
   const removeMany = async (ids) => {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return;
@@ -91,6 +99,7 @@ export default function WatchlistProvider({ children }) {
     setItems((current) => current.filter((item) => !unique.includes(item.id)));
   };
 
+  // Empty the current saved collection.
   const clear = async () => {
     if (items.length === 0) return;
     const ids = items.map((m) => m.id);

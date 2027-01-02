@@ -3,6 +3,7 @@ import { prisma } from "../lib/prisma.js";
 
 const MAX_SEEN = 2000;
 
+// Fetch the user's exclusion IDs for recommendations.
 export async function listSeenTmdbIds(userId, { source = "watched" } = {}) {
   const rows = await prisma.userSeenMovie.findMany({
     where: { userId, ...(source ? { source } : {}) },
@@ -13,6 +14,7 @@ export async function listSeenTmdbIds(userId, { source = "watched" } = {}) {
   return rows.map((r) => r.tmdbId);
 }
 
+// Make selected titles eligible again.
 export async function removeSeenMovies(userId, tmdbIds) {
   const ids = [...new Set(tmdbIds.map(Number).filter((id) => Number.isFinite(id) && id > 0))];
   if (!ids.length) return { removed: 0 };
@@ -22,6 +24,7 @@ export async function removeSeenMovies(userId, tmdbIds) {
   return { removed: result.count };
 }
 
+// Record titles to skip in later searches.
 export async function addSeenMovies(userId, tmdbIds, source = "watched") {
   const ids = [...new Set(tmdbIds.map(Number).filter((id) => Number.isFinite(id) && id > 0))];
   if (!ids.length) return { added: 0 };

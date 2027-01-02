@@ -4,6 +4,7 @@ import { prisma } from "./lib/prisma.js";
 
 const app = createApp();
 
+// Initialize the alternate API listener.
 async function start() {
   try {
     await prisma.$connect();

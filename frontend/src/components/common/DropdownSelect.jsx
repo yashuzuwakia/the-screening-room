@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import "./DropdownSelect.css";
 
+// Render an accessible choice menu with a controlled value.
 export default function DropdownSelect({
   id,
   label,
@@ -25,9 +26,11 @@ export default function DropdownSelect({
 
   useEffect(() => {
     if (!open) return undefined;
+    // Dismiss the menu on outside interactions.
     const onDoc = (event) => {
       if (!rootRef.current?.contains(event.target)) setOpen(false);
     };
+    // Handle keyboard dismissal while the menu is open.
     const onKey = (event) => {
       if (event.key === "Escape") setOpen(false);
     };

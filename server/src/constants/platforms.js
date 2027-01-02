@@ -9,4 +9,5 @@ export const PLATFORMS = [
   { id: "any", name: "Any Platform", providerIds: [] },
 ];
 
+// Resolve a platform selection to its catalog metadata.
 export const getPlatform = (id) => PLATFORMS.find((p) => p.id === id);

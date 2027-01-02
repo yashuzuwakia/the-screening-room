@@ -1,5 +1,6 @@
 import "./common.css";
 
+// Present an explanation and optional next action when content is unavailable.
 export default function EmptyState({ icon: Icon, title, description, children, tone = "default" }) {
   return (
     <div className={`empty-state empty-state--${tone}`}>

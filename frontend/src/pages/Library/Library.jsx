@@ -9,6 +9,7 @@ import Playlists from "./Playlists";
 import { useLocation } from "react-router-dom";
 import "./library.css";
 
+// Switch between the viewer's library collections.
 export default function Library() {
   const { tab = "" } = useParams();
   const { pathname, search } = useLocation();

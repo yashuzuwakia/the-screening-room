@@ -48,6 +48,7 @@ export const CURATED_DISCOVER_SLOTS = [
  * @property {object} [overrides] — optional fields layered on TMDB data (title, overview, etc.)
  */
 
+// Locate the static picks for this region and tab.
 export function findCuratedSlot(region, { tab, genreId } = {}) {
   const code = region?.toUpperCase();
   if (!code) return null;

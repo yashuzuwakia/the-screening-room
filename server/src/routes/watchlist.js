@@ -4,8 +4,10 @@ import { addToWatchlist, listWatchlist, removeFromWatchlist } from "../services/
 
 const router = Router();
 
+// Require authentication for the entire collection.
 router.use(requireAuth);
 
+// Load the viewer's saved entries.
 router.get("/", async (req, res, next) => {
   try {
     res.json({ items: await listWatchlist(req.user.id) });
@@ -14,6 +16,7 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+// Add a title for the signed-in account.
 router.post("/", async (req, res, next) => {
   try {
     const tmdbId = Number(req.body.tmdbId);
@@ -25,6 +28,7 @@ router.post("/", async (req, res, next) => {
   }
 });
 
+// Remove a title by external ID.
 router.delete("/:tmdbId", async (req, res, next) => {
   try {
     await removeFromWatchlist(req.user.id, Number(req.params.tmdbId));

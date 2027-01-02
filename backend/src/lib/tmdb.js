@@ -6,6 +6,7 @@ const IMAGE_BASE = "https://image.tmdb.org/t/p";
 const sessionCache = new Map();
 
 export class TmdbError extends Error {
+  // Preserve upstream error details for the API error handler.
   constructor(message, status) {
     super(message);
     this.name = "TmdbError";
@@ -13,10 +14,12 @@ export class TmdbError extends Error {
   }
 }
 
+// Combine an image path with the requested TMDB size.
 export function tmdbImage(path, size = "w500") {
   return path ? `${IMAGE_BASE}/${size}${path}` : null;
 }
 
+// Attach server credentials and translate failed TMDB responses into errors.
 export async function tmdbFetch(path, params = {}, cache = sessionCache) {
   if (!config.tmdbApiKey) {
     throw new TmdbError("TMDB_API_KEY is not configured on the server", 503);

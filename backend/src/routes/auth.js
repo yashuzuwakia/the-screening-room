@@ -16,6 +16,7 @@ import { passwordResetDeliveryStatus, requireAuthEmail } from "../services/email
 const router = Router();
 const authAttempts = new Map();
 
+// Count attempts within the current rate-limit window.
 function takeAttempt(key, limit, windowMs) {
   const now = Date.now();
   let entry = authAttempts.get(key);
@@ -34,6 +35,7 @@ function takeAttempt(key, limit, windowMs) {
   return true;
 }
 
+// Wrap sensitive account endpoints with a configurable request limit.
 function limitAuth(max, windowMs = 15 * 60 * 1000) {
   return (req, res, next) => {
     if (takeAttempt(req.path + ":" + req.ip, max, windowMs)) return next();
@@ -81,6 +83,7 @@ const googleCredentials = z.object({
   watchRegion: z.string().length(2).optional(),
 });
 
+// Issue a challenge before accepting a Google credential.
 router.post("/google/challenge", limitAuth(30), (_req, res, next) => {
   try {
     res.set("Cache-Control", "no-store").json(createGoogleChallenge());
@@ -89,6 +92,7 @@ router.post("/google/challenge", limitAuth(30), (_req, res, next) => {
   }
 });
 
+// Verify the Google response before opening a session.
 router.post("/google", limitAuth(15), async (req, res, next) => {
   try {
     res.json(await loginWithGoogle(googleCredentials.parse(req.body)));
@@ -98,6 +102,7 @@ router.post("/google", limitAuth(15), async (req, res, next) => {
   }
 });
 
+// Bind a new challenge to the signed-in account.
 router.post("/me/sign-in-method/challenge", requireAuth, limitAuth(30), (req, res, next) => {
   try {
     if (!req.user.googleIdentity || !req.user.passwordHash) return res.sendStatus(409);
@@ -107,6 +112,7 @@ router.post("/me/sign-in-method/challenge", requireAuth, limitAuth(30), (req, re
   }
 });
 
+// Confirm the requested authentication method change.
 router.post("/me/sign-in-method", requireAuth, limitAuth(10), async (req, res, next) => {
   try {
     const body = z.discriminatedUnion("method", [
@@ -120,6 +126,7 @@ router.post("/me/sign-in-method", requireAuth, limitAuth(10), async (req, res, n
   }
 });
 
+// Validate registration details before creating the account.
 router.post("/register", limitAuth(8), async (req, res, next) => {
   try {
     const body = credentialsSchema.parse(req.body);
@@ -137,6 +144,7 @@ router.post("/register", limitAuth(8), async (req, res, next) => {
   }
 });
 
+// Rate-limit password checks and issue a session on success.
 router.post("/login", limitAuth(20), async (req, res, next) => {
   try {
     const body = credentialsSchema.pick({ email: true, password: true }).parse(req.body);
@@ -148,10 +156,12 @@ router.post("/login", limitAuth(20), async (req, res, next) => {
   }
 });
 
+// Let the form check email recovery availability.
 router.get("/password-reset/config", (_req, res) => {
   res.json(passwordResetDeliveryStatus());
 });
 
+// Start email recovery without exposing private account details.
 router.post("/forgot-password", limitAuth(8), async (req, res, next) => {
   try {
     const body = forgotSchema.parse(req.body);
@@ -170,6 +180,7 @@ router.post("/forgot-password", limitAuth(8), async (req, res, next) => {
   }
 });
 
+// Require a valid recovery token before changing a password.
 router.post("/reset-password", limitAuth(15), async (req, res, next) => {
   try {
     const body = resetSchema.parse(req.body);
@@ -181,6 +192,7 @@ router.post("/reset-password", limitAuth(15), async (req, res, next) => {
   }
 });
 
+// Confirm ownership of the email address.
 router.post("/verify-email", limitAuth(15), async (req, res, next) => {
   try {
     const { token, password } = verificationSchema.parse(req.body);
@@ -191,10 +203,12 @@ router.post("/verify-email", limitAuth(15), async (req, res, next) => {
   }
 });
 
+// Return the authenticated account's public fields.
 router.get("/me", requireAuth, (req, res) => {
   res.json({ user: toPublicUser(req.user) });
 });
 
+// Restrict edits to the authenticated profile.
 router.patch("/me", requireAuth, async (req, res, next) => {
   try {
     const body = profilePatchSchema.parse(req.body);

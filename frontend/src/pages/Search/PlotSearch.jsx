@@ -15,6 +15,7 @@ const examples = [
   ["Forgotten title", "I remember a train, a snowy landscape and a detective interviewing passengers."],
 ];
 
+// Show one plot match with its explanation.
 function PlotResult({ match }) {
   const { data } = useMovieDetails(match.id);
   const movie = data && String(data.id) === String(match.id) ? data : match;
@@ -38,6 +39,7 @@ function PlotResult({ match }) {
   );
 }
 
+// Manage plot description input and match results.
 export default function PlotSearch() {
   const { isSignedIn } = useProfile();
   const [query, setQuery] = useState("");
@@ -46,6 +48,7 @@ export default function PlotSearch() {
   const [results, setResults] = useState([]);
   const [message, setMessage] = useState("");
 
+  // Request matches for the submitted description.
   async function submit(event) {
     event.preventDefault();
     if (busy || query.trim().length < 8) return;

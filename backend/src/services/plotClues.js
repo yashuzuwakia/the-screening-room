@@ -16,10 +16,13 @@ const synonyms = new Map(families.flatMap(group=>group.map(word=>[word,group])))
 const stop = new Set(("the and for with movie movies film films about where other very great purpose serving country realistic "+
   "this that from who when what which into his her their they them there was were are has had have does some its but can "+
   "looking want like find searching watch remember please suggest recommend something should would could trying think").split(" "));
+// Split text into comparable search tokens.
 const words = text => text.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? [];
+// Extract meaningful words from a plot description.
 export function clues(query) {
   return new Set(words(query).filter(w=>!stop.has(w)));
 }
+// Group related clues so alternate wording can match.
 export function concepts(query) {
   const groups = new Map();
   for (const word of clues(query)) {
@@ -30,10 +33,12 @@ export function concepts(query) {
 }
 
 const exclusions = { horror:27, comedy:35, romance:10749, romantic:10749, animation:16, animated:16, musical:10402, documentaries:99, documentary:99 };
+// Reduce candidates before sending them for reranking.
 export function shortlist(query, movies) {
   const banned = [...query.toLowerCase().matchAll(/\b(?:no|without|avoid|excluding|not|except)\s+(?:any\s+)?(\w+)/g)]
     .map(match=>exclusions[match[1]]).filter(Boolean);
   const groups = concepts(query);
+  // Measure how much of the requested evidence a candidate covers.
   const coverage = text => {
     const tokens = new Set(words(text));
     return groups.filter(group=>group.some(word=>tokens.has(word))).length;

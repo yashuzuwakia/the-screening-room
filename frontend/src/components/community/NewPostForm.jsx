@@ -12,6 +12,7 @@ const TYPES = [
   { id: "mood", label: "Mood chat" },
 ];
 
+// Manage the draft for a new discussion.
 export default function NewPostForm({ onCreated }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -23,6 +24,7 @@ export default function NewPostForm({ onCreated }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Clear the form for the next post.
   const reset = () => {
     setTitle("");
     setBody("");
@@ -32,6 +34,7 @@ export default function NewPostForm({ onCreated }) {
     setError("");
   };
 
+  // Validate and publish the draft without a page reload.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");

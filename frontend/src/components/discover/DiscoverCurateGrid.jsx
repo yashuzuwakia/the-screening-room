@@ -30,6 +30,7 @@ export default function DiscoverCurateGrid({ movies, activeTab, watchRegion, isL
   const searching = query.trim().length >= 2;
   const search = useMovieSuggest(query, { lookup: lookupTitles, limit: 40 });
   const results = searching ? search.data?.suggestions ?? [] : movies;
+  // Fetch exclusions only for the active list.
   const loadHidden = useCallback(() => listDiscoverExclusions(discoverCurateSlot(activeTab, watchRegion)), [activeTab, watchRegion]);
   const hidden = useAsync(loadHidden, revision);
   const rows = hidden.data?.exclusions.filter(row => row.active) ?? [];
@@ -69,10 +70,12 @@ export default function DiscoverCurateGrid({ movies, activeTab, watchRegion, isL
       position === null ? "Removed from featured." : "Featured order saved.");
   }
 
+  // Remove this title from the public list and its pins.
   function hide(movie) {
     save(() => createDiscoverExclusion({ ...slot, tmdbId: movie.id }), "Hidden from this list. Restore it under Hidden titles.");
   }
 
+  // Render rank controls for pins and a feature action for other titles.
   function row(movie, index, pinned) {
     return <li key={movie.id} className={over === movie.id ? "is-target" : ""}
       draggable={!disabled && pinned}

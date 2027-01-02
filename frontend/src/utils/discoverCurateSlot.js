@@ -7,6 +7,7 @@ export function canCurateDiscoverTab(_activeTab, { isAdmin }) {
   return Boolean(isAdmin) && isApiMode();
 }
 
+// Identify the worldwide tab regardless of the viewer's country.
 export function isGlobalDiscoverTab(activeTab) {
   return activeTab?.id === "trending" && activeTab?.scope === "global";
 }

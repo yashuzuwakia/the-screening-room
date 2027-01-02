@@ -2,6 +2,7 @@ import { communityVerdictForMovie } from "../../constants/verdicts.js";
 import VerdictIcon from "../common/VerdictIcon.jsx";
 import "./VerdictBadge.css";
 
+// Pair the verdict label with its visual indicator.
 export default function VerdictBadge({ movie, variant = "inline", title }) {
   const verdict = communityVerdictForMovie(movie);
   if (!verdict) return null;

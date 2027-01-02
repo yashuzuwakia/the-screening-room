@@ -17,19 +17,23 @@ const AMAZON_HOST = {
   SG: "www.amazon.sg",
 };
 
+// Choose the regional Amazon domain.
 function amazonHost(region) {
   return AMAZON_HOST[region?.toUpperCase()] ?? AMAZON_HOST.US;
 }
 
+// Build a Netflix search URL.
 function netflixSearch(q) {
   return `https://www.netflix.com/search?q=${q}`;
 }
 
+// Search the correct Prime Video storefront.
 function primeSearch(q, code) {
   if (code === "IN") return `https://www.primevideo.com/search?phrase=${q}`;
   return `https://${amazonHost(code)}/s?k=${q}`;
 }
 
+// Build a Disney title search URL.
 function disneySearch(q, code) {
   if (code === "IN") return `https://www.hotstar.com/in/search?q=${q}`;
   return `https://www.disneyplus.com/search?q=${q}`;
@@ -57,6 +61,7 @@ const BY_PROVIDER_ID = {
   43: (q) => `https://www.starz.com/us/en/search?q=${q}`,
 };
 
+// Recognize a streaming service by its displayed name.
 function resolveByName(providerName, q, code) {
   const n = (providerName ?? "").toLowerCase();
   if (!n) return null;
@@ -78,12 +83,14 @@ function resolveByName(providerName, q, code) {
   return null;
 }
 
+// Provide a regional JustWatch search destination.
 export function justWatchSearchUrl(title, region = "US") {
   const q = encodeURIComponent(title ?? "");
   const locale = (region || "US").toLowerCase();
   return `https://www.justwatch.com/${locale}/search?q=${q}`;
 }
 
+// Choose a viewing link for the matched service.
 export function providerWatchUrl({ providerId, providerName, title, region = "US" }) {
   const q = encodeURIComponent(title ?? "");
   const code = region?.toUpperCase() || "US";
@@ -99,6 +106,7 @@ export function providerWatchUrl({ providerId, providerName, title, region = "US
   return justWatchSearchUrl(title, code);
 }
 
+// Prepare streaming provider labels and destinations.
 export function mapStreamingProviders({ flatrate = [], title, region }, imageFn) {
   const sorted = [...flatrate].sort(
     (a, b) => (a.display_priority ?? 99) - (b.display_priority ?? 99),

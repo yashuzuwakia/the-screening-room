@@ -2,6 +2,7 @@ import { useRouteError } from "react-router-dom";
 import { CircleAlert } from "lucide-react";
 import EmptyState from "../../components/common/EmptyState";
 
+// Offer recovery when a route fails to load or render.
 export default function RouteError() {
   const error = useRouteError();
   console.error(error);

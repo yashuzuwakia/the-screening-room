@@ -1,12 +1,14 @@
 /** Region code for the Discover “Global” tab (not a real ISO country). */
 export const GLOBAL_DISCOVER_REGION = "GL";
 
+// Map incoming list names to supported scopes.
 export function normalizeListKind(listKind) {
   if (listKind === "genre") return "genre";
   if (listKind === "global") return "global";
   return "regional";
 }
 
+// Build the shared region, list and genre key used by both pins and exclusions.
 export function resolveCurationSlot({ region, listKind, genreId }) {
   const listKindNorm = normalizeListKind(listKind);
   const regionCode =

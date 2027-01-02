@@ -18,6 +18,7 @@ import CommentComposer from "../community/CommentComposer";
 import "../community/community.css";
 import "./MovieDiscussion.css";
 
+// Render one discussion with reactions and expandable replies.
 function DiscussionThread({ post, isSignedIn }) {
   const [open, setOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
@@ -26,6 +27,7 @@ function DiscussionThread({ post, isSignedIn }) {
   const [error, setError] = useState("");
   const [threadTick, setThreadTick] = useState(0);
 
+  // Fetch the full thread when needed.
   const loadThread = useCallback(
     () => (open ? fetchCommunityPost(post.id) : Promise.resolve(null)),
     [open, post.id],
@@ -37,11 +39,13 @@ function DiscussionThread({ post, isSignedIn }) {
   const replyCount = data?.replies?.length ?? post.replyCount;
   const visibleReplies = data?.replies ?? [];
 
+  // Change the expansion state of this discussion.
   const handleToggle = () => {
     setOpen((value) => !value);
     setError("");
   };
 
+  // Synchronize the viewer's reaction with the server.
   const handleLike = async () => {
     if (!isSignedIn || busy) return;
     setBusy(true);
@@ -55,6 +59,7 @@ function DiscussionThread({ post, isSignedIn }) {
     }
   };
 
+  // Submit a response and update this thread.
   const handleReply = async (event) => {
     event.preventDefault();
     if (!isSignedIn || busy || !canSubmitComment({ text: replyText, mediaUrls: replyMedia })) return;
@@ -147,6 +152,7 @@ function DiscussionThread({ post, isSignedIn }) {
   );
 }
 
+// Manage the title's discussion list and composer.
 export default function MovieDiscussion({ movieId, movieTitle }) {
   const { isSignedIn } = useProfile();
   const [reloadTick, setReloadTick] = useState(0);
@@ -155,6 +161,7 @@ export default function MovieDiscussion({ movieId, movieTitle }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Fetch discussions for the active title.
   const load = useCallback(
     () =>
       isApiMode() && movieId
@@ -168,6 +175,7 @@ export default function MovieDiscussion({ movieId, movieTitle }) {
 
   const posts = data?.items ?? [];
 
+  // Publish a top-level comment and refresh the list.
   const handlePost = async (event) => {
     event.preventDefault();
     if (!isSignedIn || busy || !canSubmitComment({ text: comment, mediaUrls: commentMedia })) return;

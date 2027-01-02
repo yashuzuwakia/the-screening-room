@@ -39,6 +39,7 @@ import "./ResultsPage.css";
 
 const SCORE_LABELS = { mood: "Mood match", genre: "Genre match", runtime: "Runtime match", platform: "Platform match" };
 
+// Summarize the choices driving this recommendation session.
 function PreferenceSummary({ prefs }) {
   const mood = getMood(prefs.mood);
   const chips = [
@@ -59,6 +60,7 @@ function PreferenceSummary({ prefs }) {
   );
 }
 
+// Indicate that candidates are being prepared.
 function ResultsLoader() {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -69,6 +71,7 @@ function ResultsLoader() {
   return <PageLoader label={`${seconds < 6 ? "Finding movies and series" : "Still waiting for the movie service"} · ${seconds}s elapsed`} />;
 }
 
+// Manage the main pick, alternatives and undo state.
 function ResultsView({ search, prefs, resumeLast }) {
   const { isSignedIn } = useProfile();
   const [ratingId, setRatingId] = useState(null);
@@ -91,6 +94,7 @@ function ResultsView({ search, prefs, resumeLast }) {
     };
   }, []);
 
+  // Recover the main title from the saved session.
   const savedResumePickId = useMemo(() => {
     if (!resumeLast) return null;
     const session = loadResultsSession();
@@ -99,12 +103,14 @@ function ResultsView({ search, prefs, resumeLast }) {
     return Number.isFinite(id) ? id : null;
   }, [resumeLast, search]);
 
+  // Find previous picks for equivalent preferences.
   const recentPrefsPickIds = useMemo(() => {
     const ids = recentPickIdsForPrefs(prefs);
     if (!resumeLast || savedResumePickId == null) return ids;
     return ids.filter((id) => id !== savedResumePickId);
   }, [prefs, resumeLast, savedResumePickId]);
 
+  // Combine exclusions for the next request.
   const excludeIds = useMemo(() => {
     const blocked = new Set([...seenIds, ...passedIds, ...batchExcludeIds, ...recentPrefsPickIds]);
     if (savedResumePickId != null && !seenIds.has(savedResumePickId) && !passedIds.has(savedResumePickId)) {
@@ -126,6 +132,7 @@ function ResultsView({ search, prefs, resumeLast }) {
       : queue[0];
   const { data: details } = useMovieDetails(pick?.id);
 
+  // Pass on a title for this search only.
   const skipForThisSearch = () => {
     if (!pick) return;
     recordPrefsPick(prefs, pick.id);
@@ -135,6 +142,7 @@ function ResultsView({ search, prefs, resumeLast }) {
     savePassedIds(search, next);
   };
 
+  // Record a watched title before advancing.
   const markSeenAndNext = async (verdict) => {
     if (!pick || busy) return;
     setBusy(true);
@@ -152,6 +160,7 @@ function ResultsView({ search, prefs, resumeLast }) {
     } finally { setBusy(false); }
   };
 
+  // Reverse the last supported results action.
   const undo = async () => {
     setBusy(true);
     setFeedbackError("");
@@ -171,6 +180,7 @@ function ResultsView({ search, prefs, resumeLast }) {
     {feedbackError}
   </div>;
 
+  // Move a selected alternative into the main position.
   const promoteToMain = (movie) => {
     if (!movie) return;
     const idx = queue.findIndex((m) => m.id === movie.id);
@@ -195,6 +205,7 @@ function ResultsView({ search, prefs, resumeLast }) {
     };
   }, [pick?.id, prefs]);
 
+  // Request another batch using the updated exclusions.
   const findMore = () => {
     setBatchExcludeIds((previous) => [...new Set([...previous, ...results.map((movie) => movie.id)])]);
     requestFreshBatch(results.map(movie => movie.id));
@@ -398,6 +409,7 @@ function ResultsView({ search, prefs, resumeLast }) {
   );
 }
 
+// Resolve search preferences and mount the matching results session.
 export default function ResultsPage() {
   const { search } = useLocation();
   const params = new URLSearchParams(search);

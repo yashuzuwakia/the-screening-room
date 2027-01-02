@@ -20,9 +20,11 @@ import "../../components/community/community.css";
 import "./Community.css";
 import "./CommunityThread.css";
 
+// Display the discussion category.
 const typeLabel = (type) =>
   type === "list" ? "List" : type === "mood" ? "Mood" : type === "movie" ? "Movie" : "Discussion";
 
+// Manage the thread, reply form and moderation controls.
 export default function CommunityThread() {
   const { postId } = useParams();
   const navigate = useNavigate();
@@ -33,6 +35,7 @@ export default function CommunityThread() {
   const [busy, setBusy] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
 
+  // Read the current thread by route ID.
   const load = useCallback(
     () => (postId ? fetchCommunityPost(postId) : Promise.resolve(null)),
     [postId],
@@ -67,8 +70,10 @@ export default function CommunityThread() {
 
   const { post, replies = [], likedByViewer: liked } = data;
 
+  // Invalidate the thread after a successful action.
   const bump = () => setReloadTick((t) => t + 1);
 
+  // Update this viewer's reaction.
   const handleLike = async () => {
     if (!isSignedIn) return;
     setBusy(true);
@@ -80,6 +85,7 @@ export default function CommunityThread() {
     }
   };
 
+  // Submit a response to the current post.
   const handleReply = async (event) => {
     event.preventDefault();
     if (!isSignedIn || !canSubmitComment({ text: replyText, mediaUrls: replyMedia })) return;
@@ -97,6 +103,7 @@ export default function CommunityThread() {
     }
   };
 
+  // Remove the post and return to the community.
   const handleDelete = async () => {
     if (!window.confirm("Delete this thread?")) return;
     setBusy(true);

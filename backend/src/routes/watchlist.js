@@ -11,8 +11,10 @@ import {
 
 const router = Router();
 
+// Require an account for every watchlist operation.
 router.use(requireAuth);
 
+// Read only the current user's collection.
 router.get("/", async (req, res, next) => {
   try {
     res.json({ items: await listWatchlist(req.user.id) });
@@ -32,6 +34,7 @@ router.post("/series/:id", async (req, res, next) => {
   }
 });
 
+// Add one catalog title for this viewer.
 router.post("/", async (req, res, next) => {
   try {
     const tmdbId = Number(req.body.tmdbId);
@@ -43,6 +46,7 @@ router.post("/", async (req, res, next) => {
   }
 });
 
+// Remove the submitted selection as one operation.
 router.delete("/bulk", async (req, res, next) => {
   try {
     const body = z.object({ tmdbIds: z.array(z.coerce.number().int().positive()).min(1).max(100) }).parse(req.body);
@@ -54,6 +58,7 @@ router.delete("/bulk", async (req, res, next) => {
   }
 });
 
+// Remove one entry by external title ID.
 router.delete("/:tmdbId", async (req, res, next) => {
   try {
     await removeFromWatchlist(req.user.id, Number(req.params.tmdbId));

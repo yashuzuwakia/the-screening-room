@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { verifyEmail } from "../../services/authApi.js";
 import "../ForgotPassword/ForgotPassword.css";
 
+// Handle the account verification link.
 export default function VerifyEmail() {
   const { hash } = useLocation();
   const token = new URLSearchParams(hash.slice(1)).get("token");
@@ -11,6 +12,7 @@ export default function VerifyEmail() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Exchange the emailed token for verification status.
   async function confirm(event) {
     event.preventDefault();
     setBusy(true);

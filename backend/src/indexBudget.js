@@ -1,8 +1,12 @@
+export const limits = { bytes: 420000000, daily: 900, titles: 30000, batch: 180 };
+
+// Stop at the first storage, daily, catalog or batch limit.
 export function budget(total, used, bytes) {
-  if (bytes >= 420000000n) return 0;
-  return Math.max(0, Math.min(180, 900 - used, 30000 - total));
+  if (bytes >= BigInt(limits.bytes)) return 0;
+  return Math.max(0, Math.min(limits.batch, limits.daily - used, limits.titles - total));
 }
 
+// Rotate countries while advancing each country's page independently.
 export function discoveryPage(cursor) {
   const countries = ["IN", "US", "IN", "GB", "IN", "JP", "US", "KR", "FR", "ES"];
   const slot = cursor % countries.length;

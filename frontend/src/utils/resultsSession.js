@@ -3,6 +3,7 @@ import { preferencesToSearch } from "./preferences";
 
 export const RESULTS_SESSION_STORAGE_KEY = "moviematch:last-results";
 
+// Recover the most recent resumable results.
 export function loadResultsSession() {
   try {
     const raw = localStorage.getItem(RESULTS_SESSION_STORAGE_KEY);
@@ -20,6 +21,7 @@ export function loadResultsSession() {
   }
 }
 
+// Store enough state to reopen the current recommendations.
 export function saveResultsSession({ prefs, search, topPick }) {
   if (!prefs || !search) return;
   try {
@@ -45,6 +47,7 @@ export function saveResultsSession({ prefs, search, topPick }) {
   }
 }
 
+// Discard the previously saved results.
 export function clearResultsSession() {
   try {
     localStorage.removeItem(RESULTS_SESSION_STORAGE_KEY);
@@ -84,6 +87,7 @@ export function resultsSessionPath(session, { resume = false } = {}) {
   return path;
 }
 
+// Summarize the saved results for the resume banner.
 export function describeResultsSession(session) {
   if (!session) return "";
   const mood = getMood(session.prefs?.mood);

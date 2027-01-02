@@ -15,12 +15,14 @@ const postSelect = {
   _count: { select: { replies: { where: { deletedAt: null } }, likes: true } },
 };
 
+// Derive a short discussion heading from the comment.
 function autoTitleFromBody(body) {
   const trimmed = body.trim().replace(/\s+/g, " ");
   if (trimmed.length <= 96) return trimmed;
   return `${trimmed.slice(0, 93)}…`;
 }
 
+// Load threads scoped to one TMDB title.
 export async function listPostsByMovie(tmdbId, { cursor, take = 20 } = {}) {
   await ensureMoviesSynced([tmdbId]);
   const movie = await prisma.movie.findUnique({
@@ -47,6 +49,7 @@ export async function listPostsByMovie(tmdbId, { cursor, take = 20 } = {}) {
   };
 }
 
+// Create a post linked to the current title.
 export async function createMovieDiscussionPost(userId, tmdbId, { body, title, mediaUrls }) {
   const content = assertCommentContent({ body, mediaUrls });
   const resolvedTitle = title?.trim() || autoTitleFromBody(content.body || "Photo");
@@ -59,6 +62,7 @@ export async function createMovieDiscussionPost(userId, tmdbId, { body, title, m
   });
 }
 
+// Fetch the visible community timeline for this viewer.
 export async function listFeed({ cursor, take = 20 } = {}) {
   const posts = await prisma.communityPost.findMany({
     where: { deletedAt: null },
@@ -78,6 +82,7 @@ export async function listFeed({ cursor, take = 20 } = {}) {
   };
 }
 
+// Shape database relations into the public discussion model.
 function serializePost(p) {
   return {
     id: p.id,
@@ -99,6 +104,7 @@ function serializePost(p) {
   };
 }
 
+// Load one thread with viewer-specific state.
 export async function getPost(postId, viewerUserId = null) {
   const post = await prisma.communityPost.findFirst({
     where: { id: postId, deletedAt: null },
@@ -145,6 +151,7 @@ export async function getPost(postId, viewerUserId = null) {
   };
 }
 
+// Persist a new discussion under its author.
 export async function createPost(
   userId,
   { title, body, mediaUrls = [], type = "discussion", movieTmdbId = null },
@@ -171,6 +178,7 @@ export async function createPost(
   return serializePost(post);
 }
 
+// Attach a response to the selected discussion.
 export async function addReply(userId, postId, body, parentId = null, mediaUrls = []) {
   const content = assertCommentContent({ body, mediaUrls });
   const reply = await prisma.communityReply.create({
@@ -198,6 +206,7 @@ export async function addReply(userId, postId, body, parentId = null, mediaUrls 
   };
 }
 
+// Switch the viewer's reaction on or off.
 export async function toggleLike(userId, postId) {
   const existing = await prisma.communityLike.findUnique({
     where: { userId_postId: { userId, postId } },
@@ -210,6 +219,7 @@ export async function toggleLike(userId, postId) {
   return { liked: true };
 }
 
+// Hide the post while retaining its database identity.
 export async function softDeletePost(userId, postId, role) {
   const post = await prisma.communityPost.findUnique({ where: { id: postId } });
   if (!post || post.deletedAt) {

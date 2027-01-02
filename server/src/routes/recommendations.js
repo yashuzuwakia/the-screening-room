@@ -17,6 +17,7 @@ const prefsSchema = z.object({
   runtime: z.string(),
 });
 
+// Check incoming preferences before scoring candidates.
 function validatePrefs(body) {
   const prefs = prefsSchema.parse(body);
   if (!getMood(prefs.mood)) throw new Error("Invalid mood");
@@ -27,6 +28,7 @@ function validatePrefs(body) {
   return prefs;
 }
 
+// Validate the preference payload before generating picks.
 router.post("/", optionalAuth, async (req, res, next) => {
   try {
     const prefs = validatePrefs(req.body);

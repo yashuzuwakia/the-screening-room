@@ -8,12 +8,14 @@ const bucket = "screening-room-media";
 const localRoot = new URL("../../uploads/", import.meta.url);
 const imagePath = /^(avatars|community)\/[\da-f-]{36}\.(gif|jpg|png|webp)$/;
 
+// Build authorization headers for server-side storage requests.
 function storageHeaders(contentType) {
   const headers = { apikey: config.storageKey, "Content-Type": contentType };
   if (!config.storageKey.startsWith("sb_secret_")) headers.Authorization = `Bearer ${config.storageKey}`;
   return headers;
 }
 
+// Distinguish app-owned uploads from external links.
 export function isManagedImage(url) {
   if (typeof url !== "string") return false;
   const localPrefix = "/api/uploads/";
@@ -22,6 +24,7 @@ export function isManagedImage(url) {
     (Boolean(config.storageUrl) && url.startsWith(remotePrefix) && imagePath.test(url.slice(remotePrefix.length)));
 }
 
+// Remove an upload only when the app controls its location.
 export async function removeManagedImage(url) {
   if (!isManagedImage(url)) throw new Error("Unrecognized managed image URL");
   if (url.startsWith("/api/uploads/")) {
@@ -48,6 +51,7 @@ const MIME_TO_EXT = {
   "image/x-png": ".png",
 };
 
+// Choose the file extension from the accepted content type.
 export function extFromMime(mimeType, name) {
   const normalized = mimeType.toLowerCase().split(";")[0].trim();
   if (MIME_TO_EXT[normalized]) return MIME_TO_EXT[normalized];
@@ -58,6 +62,7 @@ export function extFromMime(mimeType, name) {
   return null;
 }
 
+// Prepare local storage before writing uploads.
 export function ensureUploadDir(absoluteDir) {
   if (!fs.existsSync(absoluteDir)) {
     fs.mkdirSync(absoluteDir, { recursive: true });

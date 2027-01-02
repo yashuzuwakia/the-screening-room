@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { refreshCommunityStats } from "./ratingService.js";
 import { hasReview } from "./watchHistory.js";
 
+// Initialize storage required by the library routes.
 export async function prepareLibrary() {
   await prisma.$transaction(async db => {
     await db.$executeRaw`CREATE SCHEMA IF NOT EXISTS library_private`;
@@ -52,10 +53,12 @@ export async function prepareLibrary() {
   });
 }
 
+// Report an edit that no longer matches stored state.
 export function conflict(message = "History changed. Refresh and try again.") {
   throw Object.assign(new Error(message), { status: 409 });
 }
 
+// Capture the title state needed for history changes.
 export function snapshot(rows, ids, showRatings) {
   const byId = new Map(rows.map(m => [m.id, m]));
   return [...new Set(ids)].map(id => {
@@ -67,6 +70,7 @@ export function snapshot(rows, ids, showRatings) {
 }
 
 const scores = { love: 9, good: 7.5, bad: 4.5, ugly: 2 };
+// Apply a change to the viewer's watch history.
 export async function changeHistory(userId, tmdbId, action, expected) {
   return prisma.$transaction(async db => {
     const key = { userId, tmdbId };
@@ -102,6 +106,7 @@ export async function changeHistory(userId, tmdbId, action, expected) {
   }, { isolationLevel: "Serializable" });
 }
 
+// Restore a previously removed history entry.
 export async function undoRemoval(userId, token) {
   await prisma.$transaction(async db => {
     const [row] = await db.$queryRaw`DELETE FROM library_private.undo WHERE token=${token}::uuid

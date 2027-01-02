@@ -12,6 +12,7 @@ const postSelect = {
   _count: { select: { replies: true, likes: true } },
 };
 
+// Load the community timeline.
 export async function listFeed({ cursor, take = 20 } = {}) {
   const posts = await prisma.communityPost.findMany({
     where: { deletedAt: null },
@@ -31,6 +32,7 @@ export async function listFeed({ cursor, take = 20 } = {}) {
   };
 }
 
+// Convert related records into the public post representation.
 function serializePost(p) {
   return {
     id: p.id,
@@ -47,6 +49,7 @@ function serializePost(p) {
   };
 }
 
+// Create a post under its author.
 export async function createPost(userId, { title, body, type = "discussion", movieTmdbId = null }) {
   let movieId = null;
   if (movieTmdbId) {
@@ -62,6 +65,7 @@ export async function createPost(userId, { title, body, type = "discussion", mov
   return serializePost(post);
 }
 
+// Append a reply to a discussion.
 export async function addReply(userId, postId, body, parentId = null) {
   return prisma.communityReply.create({
     data: { userId, postId, body, parentId },
@@ -74,6 +78,7 @@ export async function addReply(userId, postId, body, parentId = null) {
   });
 }
 
+// Toggle the viewer's reaction.
 export async function toggleLike(userId, postId) {
   const existing = await prisma.communityLike.findUnique({
     where: { userId_postId: { userId, postId } },
@@ -86,6 +91,7 @@ export async function toggleLike(userId, postId) {
   return { liked: true };
 }
 
+// Mark a discussion as removed.
 export async function softDeletePost(userId, postId, role) {
   const post = await prisma.communityPost.findUnique({ where: { id: postId } });
   if (!post || post.deletedAt) {

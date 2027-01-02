@@ -1,6 +1,7 @@
 import { Eye } from "lucide-react";
 import { isSeries } from "../../utils/media";
 
+// Keep excluded entries available for restoration even when the catalog is empty.
 export default function DiscoverCurateHidden({ rows, disabled, onRestore }) {
   if (!rows.length) return null;
   return <details>

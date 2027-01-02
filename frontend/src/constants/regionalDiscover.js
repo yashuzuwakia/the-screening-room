@@ -2,6 +2,7 @@
 
 const IN_LANGUAGES = "hi|ta|te|ml|kn|mr|bn";
 
+// Choose catalog constraints for a country.
 export function regionalDiscoverQuery(region) {
   const code = region?.toUpperCase();
   if (!code) return null;
@@ -35,6 +36,7 @@ export function regionalDiscoverQuery(region) {
   };
 }
 
+// Combine the selected genre and country.
 export function genreDiscoverQuery(region, genreId) {
   const code = region?.toUpperCase() || "US";
   const regional = regionalDiscoverQuery(code);
@@ -46,12 +48,14 @@ export function genreDiscoverQuery(region, genreId) {
   return { ...regional, ...genreParams };
 }
 
+// Apply regional defaults to candidate discovery.
 export function applyRegionalDiscover(base, region) {
   const regional = regionalDiscoverQuery(region?.toUpperCase());
   if (!regional) return { ...base, region: region?.toUpperCase() || "US" };
   return { ...base, ...regional };
 }
 
+// Combine pages in priority order and skip duplicate or posterless items.
 export function mergeTmdbMoviePages(pages, { localFirst = true } = {}) {
   const popular = pages[0]?.results ?? [];
   const regional = pages.slice(1).flatMap((page) => page?.results ?? []);

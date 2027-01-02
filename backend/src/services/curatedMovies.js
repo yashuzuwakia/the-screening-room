@@ -6,6 +6,7 @@ import { tmdbFetch } from "../lib/tmdb.js";
 import { fromDbMovie, fromTmdbListItem, toDbMovieFields } from "../utils/movieDto.js";
 import { prisma } from "../lib/prisma.js";
 
+// Apply editorial fields over catalog defaults.
 function applyOverrides(movie, entry) {
   const patch = entry?.overrides;
   if (!patch || typeof patch !== "object") return movie;
@@ -18,6 +19,7 @@ function applyOverrides(movie, entry) {
   return next;
 }
 
+// Resolve a missing pin from the correct film or TV endpoint.
 async function movieFromTmdbId(tmdbId) {
   const id = Number(tmdbId);
   if (!Number.isFinite(id) || id <= 0) return null;
@@ -41,6 +43,7 @@ async function movieFromTmdbId(tmdbId) {
   }
 }
 
+// Load cached titles together and retain editorial positions.
 async function resolveCuratedEntries(entries = []) {
   const sorted = [...entries].sort((a, b) => (a.position ?? 999) - (b.position ?? 999));
   const resolved = [];
@@ -77,6 +80,7 @@ async function collectCuratedEntries(region, context) {
   });
 }
 
+// Prepend pins and apply exclusions even to lists with no featured titles.
 export async function mergeCuratedDiscover(baseMovies, region, context = {}) {
   const [entries, excluded] = await Promise.all([
     collectCuratedEntries(region, context),

@@ -1,3 +1,4 @@
+// Reuse one Prisma client so module reloads do not multiply connection pools.
 import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = globalThis;

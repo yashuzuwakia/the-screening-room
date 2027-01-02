@@ -7,6 +7,7 @@ const PASSED_PREFIX = "moviematch:results-passed:";
 const SEEN_KEY = "moviematch:seen-movies";
 const SEEN_CHANGED = "moviematch:seen-changed";
 
+// Notify other widgets of exclusion changes.
 function notifySeenChanged() {
   try {
     window.dispatchEvent(new Event(SEEN_CHANGED));
@@ -15,10 +16,12 @@ function notifySeenChanged() {
   }
 }
 
+// Scope temporary passes to the current search.
 function searchKey(search) {
   return search?.startsWith("?") ? search.slice(1) : search ?? "";
 }
 
+// Read titles skipped during this search.
 export function loadPassedIds(search) {
   try {
     const raw = localStorage.getItem(`${PASSED_PREFIX}${searchKey(search)}`);
@@ -30,6 +33,7 @@ export function loadPassedIds(search) {
   }
 }
 
+// Persist skips without marking them watched.
 export function savePassedIds(search, ids) {
   try {
     localStorage.setItem(`${PASSED_PREFIX}${searchKey(search)}`, JSON.stringify([...ids]));
@@ -38,6 +42,7 @@ export function savePassedIds(search, ids) {
   }
 }
 
+// Load longer-lived seen IDs.
 export function loadSeenMovieIds() {
   try {
     const raw = localStorage.getItem(SEEN_KEY);
@@ -48,6 +53,7 @@ export function loadSeenMovieIds() {
   }
 }
 
+// Combine local and incoming exclusion IDs.
 export function mergeSeenMovieIds(ids) {
   const seen = loadSeenMovieIds();
   ids.forEach((id) => seen.add(Number(id)));
@@ -59,6 +65,7 @@ export function mergeSeenMovieIds(ids) {
   return seen;
 }
 
+// Add one title to the seen set.
 export function markMovieSeen(tmdbId, { sync = true, source = "watched" } = {}) {
   const id = Number(tmdbId);
   if (!Number.isFinite(id)) return;
@@ -67,6 +74,7 @@ export function markMovieSeen(tmdbId, { sync = true, source = "watched" } = {}) 
   notifySeenChanged();
 }
 
+// Return one title to the recommendation pool.
 export function unmarkMovieSeen(tmdbId) {
   const id = Number(tmdbId);
   if (!Number.isFinite(id)) return;
@@ -83,6 +91,7 @@ export function unmarkMovieSeen(tmdbId) {
 
 export const SEEN_CHANGED_EVENT = SEEN_CHANGED;
 
+// Skip a group for this search without changing viewing history.
 export function markMoviesPassed(tmdbIds) {
   const ids = tmdbIds.map(Number).filter((id) => Number.isFinite(id));
   if (!ids.length) return;

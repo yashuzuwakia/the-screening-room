@@ -22,14 +22,17 @@ const FALLBACK_THREADS = [
   { title: "What made you cry (in a good way)?", replyCount: 211, type: "mood" },
 ];
 
+// Translate a discussion type into its feed label.
 const typeLabel = (type) =>
   type === "list" ? "List" : type === "mood" ? "Mood" : type === "movie" ? "Movie" : "Discussion";
 
+// Coordinate community filters, post creation and feed updates.
 export default function Community() {
   const { data: trending, isLoading } = useTrendingMovies();
   const { name, isSignedIn } = useProfile();
   const [feedTick, setFeedTick] = useState(0);
 
+  // Request the visible posts for the chosen feed.
   const loadFeed = useCallback(
     () => (isApiMode() ? fetchCommunityFeed({ take: 12 }) : Promise.resolve(null)),
     [],

@@ -19,7 +19,9 @@ async function discover(params, tv = false) {
   return ids;
 }
 
+// Claim a time slot before spending the shared embedding budget.
 async function indexBatch() {
+  // A claim marks the start of an attempt, even when the budget check later stops it.
   const [claim] = await prisma.$queryRaw`
     INSERT INTO movie_search.schedule(job) VALUES ('plots')
     ON CONFLICT(job) DO UPDATE SET started=now(), batch=movie_search.schedule.batch+1
@@ -32,6 +34,7 @@ async function indexBatch() {
     FROM movie_search.plots`;
   const limit = budget(total, used, bytes);
   if (!limit) return console.log("Paused", total, used, bytes);
+  // Format a day offset for TMDB release filters.
   const day = offset => new Date(Date.now() - offset * 86400000).toISOString().slice(0,10);
   const [daily] = await prisma.$queryRaw`
     INSERT INTO movie_search.schedule(job) VALUES ('releases')
@@ -63,6 +66,7 @@ async function indexBatch() {
     if (!raw?.overview || raw.adult) continue;
     const tv = isSeries(row.tmdb_id);
     const film = tv ? seriesTitle(raw) : raw;
+    // Flatten credit or genre objects into searchable text.
     const names = items => items?.map(item => item.name).join(", ") ?? "";
     const source = [
       (tv ? "Series: " : "Film: ") + film.title, film.original_title, film.release_date, film.original_language,
@@ -70,6 +74,7 @@ async function indexBatch() {
       "Director: " + names(film.credits?.crew?.filter(person => person.job === "Director")),
       "Cast: " + names(film.credits?.cast?.slice(0,5)), film.overview,
     ].filter(Boolean).join("\n");
+    // Reserve before the external call. Failed requests still count toward today's limit.
     const reserved = await prisma.$queryRaw`
       INSERT INTO movie_search.schedule(job,batch)
       VALUES ('free:' || (now() AT TIME ZONE 'America/Los_Angeles')::date::text,1)

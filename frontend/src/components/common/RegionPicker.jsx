@@ -2,6 +2,7 @@ import { Globe } from "lucide-react";
 import { REGIONS } from "../../constants/regions";
 import "./RegionPicker.css";
 
+// Bind the country selector to the viewer's regional preference.
 export default function RegionPicker({ value, onChange, id = "watch-region", compact = false }) {
   return (
     <label className={`region-picker${compact ? " region-picker--compact" : ""}`} htmlFor={id}>

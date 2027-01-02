@@ -45,14 +45,17 @@ export const VERDICTS = [
 
 const PREFIX = "verdict:";
 
+// Look up a verdict's label and score.
 export function getVerdict(id) {
   return VERDICTS.find((v) => v.id === id) ?? null;
 }
 
+// Pack verdict data into the stored review format.
 export function encodeVerdictReview(verdictId) {
   return `${PREFIX}${verdictId}`;
 }
 
+// Recover a verdict from saved review text.
 export function verdictFromReview(review) {
   if (typeof review === "string" && review.startsWith(PREFIX)) {
     return getVerdict(review.slice(PREFIX.length));
@@ -72,6 +75,7 @@ export function verdictFromRating(rating) {
   );
 }
 
+// Translate a crowd score into its display label.
 export function communityVerdictLabel(avgScore) {
   if (avgScore == null || Number.isNaN(avgScore)) return null;
   const v = verdictFromRating({ score: avgScore });

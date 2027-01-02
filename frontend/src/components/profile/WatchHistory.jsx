@@ -5,8 +5,10 @@ import { useAsync } from "../../hooks/useAsync";
 import { apiFetch } from "../../services/apiClient";
 import { unmarkMovieSeen } from "../../utils/resultsPasses";
 
+// Fetch the viewer's watch history.
 const fetchHistory = signal => apiFetch("/seen/history", { signal });
 
+// Show watched titles and actions that affect future picks.
 export default function WatchHistory({ revision, refresh }) {
   const { data, error, isLoading } = useAsync(fetchHistory, revision);
   const [query, setQuery] = useState("");
@@ -15,6 +17,7 @@ export default function WatchHistory({ revision, refresh }) {
   const [failed, setFailed] = useState(false);
   const matches = data?.filter(movie => movie.title.toLowerCase().includes(query.trim().toLowerCase())) ?? [];
 
+  // Allow a watched title to appear in searches again.
   async function restore(id) {
     setBusy(true);
     setFailed(false);

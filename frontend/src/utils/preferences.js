@@ -16,8 +16,10 @@ export function preferencesToSearch(prefs) {
   return `?${params}`;
 }
 
+// Decode a list of choices from a query parameter.
 const splitList = (value) => (value ? value.split(",").filter(Boolean) : []);
 
+// Rebuild wizard preferences from the results URL.
 export function preferencesFromSearch(searchParams) {
   const prefs = {
     mood: searchParams.get("mood") ?? "",

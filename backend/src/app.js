@@ -22,6 +22,7 @@ import profileAvatarRoutes, { AVATAR_UPLOAD_DIR } from "./routes/profileAvatar.j
 import adminRoutes from "./routes/admin.js";
 import { ensureUploadDir } from "./lib/imageUpload.js";
 
+// Build the middleware and route stack separately so tests can use an isolated port.
 export function createApp() {
   ensureUploadDir(AVATAR_UPLOAD_DIR);
   if (!fs.existsSync(UPLOAD_DIR)) {

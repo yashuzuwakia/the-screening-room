@@ -3,8 +3,10 @@ import { MAIN_NAV } from "../../constants/navigation";
 import { useWatchlist } from "../../hooks/useWatchlist";
 import { useProfile } from "../../hooks/useProfile";
 
+// Highlight the current mobile route.
 const linkClass = ({ isActive }) => `bottom-nav__item${isActive ? " is-active" : ""}`;
 
+// Expose primary destinations on narrow screens.
 export default function BottomNav() {
   const { items } = useWatchlist();
   const { isSignedIn } = useProfile();

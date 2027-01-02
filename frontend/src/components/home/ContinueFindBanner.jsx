@@ -9,15 +9,19 @@ import {
 } from "../../utils/findDraft";
 import "./ContinueFindBanner.css";
 
+// Offer to resume an unfinished recommendation flow.
 export default function ContinueFindBanner() {
   const [draft, setDraft] = useState(() => loadFindDraft());
 
+  // Read the latest wizard draft.
   const refresh = useCallback(() => setDraft(loadFindDraft()), []);
 
   useEffect(() => {
+    // React to persisted changes from another tab.
     const onStorage = (event) => {
       if (event.key === FIND_DRAFT_STORAGE_KEY) refresh();
     };
+    // Refresh after a same-tab draft event.
     const onDraft = () => refresh();
     window.addEventListener("storage", onStorage);
     window.addEventListener("moviematch:find-draft", onDraft);
@@ -29,6 +33,7 @@ export default function ContinueFindBanner() {
 
   if (!draft) return null;
 
+  // Forget the unfinished flow and update the banner.
   const discard = () => {
     clearFindDraft();
     refresh();

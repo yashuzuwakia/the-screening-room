@@ -10,6 +10,7 @@ import {
 } from "../../services/adminApi";
 import "./DiscoverCurate.css";
 
+// Manage Discover visibility from a single title page.
 export default function MovieDiscoverAdmin({ movie }) {
   const { isAdmin, watchRegion, watchRegionMeta } = useProfile();
   const [busy, setBusy] = useState(false);
@@ -33,6 +34,7 @@ export default function MovieDiscoverAdmin({ movie }) {
   const tmdbId = movie.tmdbId ?? movie.id;
   const region = (watchRegion || "US").toUpperCase();
 
+  // Exclude the current title from the selected list.
   const hide = async () => {
     setBusy(true);
     setMessage("");
@@ -54,6 +56,7 @@ export default function MovieDiscoverAdmin({ movie }) {
     }
   };
 
+  // Remove the selected exclusion to restore eligibility.
   const restore = async () => {
     if (!hiddenRowId) return;
     setBusy(true);

@@ -19,6 +19,7 @@ const MIN_RATING_OPTIONS = [
   { value: "8", label: "8.0+", hint: "Top tier" },
 ];
 
+// Create release year choices for the filter menu.
 function buildYearOptions() {
   const current = new Date().getFullYear();
   const opts = [{ value: "", label: "Any year", hint: "All releases" }];
@@ -30,6 +31,7 @@ function buildYearOptions() {
 
 const YEAR_OPTIONS = buildYearOptions();
 
+// Parse the shareable URL into search controls.
 function readSearchParams(searchParams) {
   const q = (searchParams.get("q") ?? "").trim();
   const sort = searchParams.get("sort") ?? "relevance";
@@ -39,6 +41,7 @@ function readSearchParams(searchParams) {
   return { q, sort, year, minRating, page };
 }
 
+// Serialize filters and pagination back into the URL.
 function writeSearchParams(prev, changes) {
   const next = new URLSearchParams(prev);
   Object.entries(changes).forEach(([key, value]) => {
@@ -54,6 +57,7 @@ function writeSearchParams(prev, changes) {
   return next;
 }
 
+// Choose the active search experience.
 export default function Search() {
   const [params] = useSearchParams();
   const describe = params.get("mode") === "describe";
@@ -70,6 +74,7 @@ export default function Search() {
   );
 }
 
+// Coordinate text queries, sorting and results pages.
 function TitleSearch() {
   const { watchRegionMeta } = useProfile();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -89,6 +94,7 @@ function TitleSearch() {
   }
   const listKey = JSON.stringify([urlQuery, sort, year, minRating, watchRegionMeta.code]);
 
+  // Submit the current query and reset pagination.
   const commitSearch = useCallback(
     (raw) => {
       const q = raw.trim();
@@ -123,6 +129,7 @@ function TitleSearch() {
     setPageCache({ key: listKey, data, movies });
   }
 
+  // Apply filter changes while retaining the search text.
   const updateFilters = (changes) => {
     setSearchParams(writeSearchParams(searchParams, changes), { replace: true });
   };

@@ -25,6 +25,8 @@ export const PLATFORMS = [
   { id: "any", name: "Any Platform", color: "#71717A", Icon: Globe, providerIds: [] },
 ];
 
+// Resolve a platform from a stored selection.
 export const getPlatform = (id) => PLATFORMS.find((p) => p.id === id);
 
+// Match a provider's display name to its platform definition.
 export const getPlatformByName = (name) => PLATFORMS.find((p) => p.name === name);

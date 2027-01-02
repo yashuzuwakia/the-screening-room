@@ -1,3 +1,4 @@
+import { readIndex, searchIndex } from "../services/indexMonitor.js";
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
@@ -96,6 +97,23 @@ router.delete("/replies/:id", async (req, res) => {
     where: { id: req.params.id, deletedAt: null }, data: { deletedAt: new Date() },
   });
   res.sendStatus(204);
+});
+
+// Keep the database size check separate from paginated title lookups.
+router.get("/rag", async (_req, res) => {
+  res.json(await readIndex());
+});
+
+// Validate filters and bound the page number before reading title metadata.
+router.post("/rag/titles", async (req, res) => {
+  const filters = z.object({
+    search: z.string().trim().max(120),
+    format: z.enum(["all", "movie", "series"]),
+    status: z.enum(["indexed", "pending", "missing"]),
+    page: z.number().int().min(1).max(100000),
+  }).safeParse(req.body);
+  if (!filters.success) return res.status(400).json({ error: "Check the title filters." });
+  res.json(await searchIndex(filters.data, pageSize));
 });
 
 export default router;

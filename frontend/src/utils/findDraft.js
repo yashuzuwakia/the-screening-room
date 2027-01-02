@@ -8,11 +8,13 @@ const STORAGE_KEY = FIND_DRAFT_STORAGE_KEY;
 
 const STEP_LABELS = ["Mood", "Genres", "Platforms", "Time"];
 
+// Check whether the saved choices complete the wizard.
 export function isWizardComplete(prefs) {
   const genresOk = prefs?.mood === "surprise" || (prefs?.genres?.length ?? 0) > 0;
   return Boolean(prefs?.mood && genresOk && prefs.platforms?.length > 0 && prefs.runtime);
 }
 
+// Distinguish an untouched wizard from resumable work.
 export function hasDraftProgress(prefs, stepIndex = 0) {
   if (isWizardComplete(prefs)) return false;
   return (
@@ -23,6 +25,7 @@ export function hasDraftProgress(prefs, stepIndex = 0) {
   );
 }
 
+// Read unfinished choices from browser storage.
 export function loadFindDraft() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -44,6 +47,7 @@ export function loadFindDraft() {
   }
 }
 
+// Persist progress for the resume banner.
 export function saveFindDraft({ prefs, stepIndex }) {
   if (!hasDraftProgress(prefs, stepIndex)) return;
   try {
@@ -61,6 +65,7 @@ export function saveFindDraft({ prefs, stepIndex }) {
   }
 }
 
+// Forget the draft once it is completed or discarded.
 export function clearFindDraft() {
   try {
     localStorage.removeItem(STORAGE_KEY);
@@ -70,6 +75,7 @@ export function clearFindDraft() {
   }
 }
 
+// Summarize unfinished choices for the viewer.
 export function describeFindDraft(draft) {
   if (!draft?.prefs) return "Pick up where you left off";
   const { prefs, stepIndex } = draft;

@@ -9,6 +9,7 @@ const blank = { title: "", category: "Opinion", summary: "", body: "", movies: [
 function FilmPicker({ movies, onChange }) {
   const [query, setQuery] = useState("");
   const { data, error } = useMovieSuggest(query, { limit: 5 });
+  // Shift a selected title by one position.
   function move(index, offset) {
     const next = [...movies];
     const [film] = next.splice(index, 1);
@@ -48,8 +49,10 @@ export default function Editor({ article, categories, renderPreview, onSaved }) 
   const navigate = useNavigate();
   const poll = content.poll;
   const locked = article?.votes.some(count => count > 0);
+  // Merge partial edits into the article draft.
   const update = patch => setContent(current => ({ ...current, ...patch }));
 
+  // Send the draft, publish action or removal request.
   async function save(publish, remove = false) {
     if (remove && !window.confirm("Permanently delete this article and its discussion?")) return;
     if (!remove && !publish && article?.published && !window.confirm("Withdraw this article from public view?")) return;

@@ -14,12 +14,14 @@ export const motionSpring = {
   mass: 0.85,
 };
 
+// Animate an element upward as it appears.
 export const fadeUp = (delay = 0, y = 20) => ({
   initial: { opacity: 0, y },
   animate: { opacity: 1, y: 0 },
   transition: { delay, ...motionTransition },
 });
 
+// Delay the entrance transition until the element reaches the viewport.
 export const fadeInView = (delay = 0) => ({
   initial: { opacity: 0, y: 24 },
   whileInView: { opacity: 1, y: 0 },
@@ -27,6 +29,7 @@ export const fadeInView = (delay = 0) => ({
   transition: { delay, ...motionTransition },
 });
 
+// Offset child transitions to stage a group entrance.
 export const staggerIn = (index, cap = 12) => ({
   delay: Math.min(index, cap) * 0.04,
   ...motionTransition,

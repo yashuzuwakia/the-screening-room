@@ -21,6 +21,7 @@ export const CURATED_DISCOVER_SLOTS = [
   },
 ];
 
+// Locate the static picks for this region and tab.
 export function findCuratedSlot(region, { tab, genreId } = {}) {
   const code = region?.toUpperCase();
   if (!code) return null;

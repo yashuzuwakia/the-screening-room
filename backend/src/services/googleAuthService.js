@@ -10,12 +10,14 @@ const client = new OAuth2Client();
 const challenges = new Map();
 const CHALLENGE_TTL = 5 * 60 * 1000;
 
+// Attach an HTTP status to a sign-in failure.
 function authError(message, status) {
   const error = new Error(message);
   error.status = status;
   return error;
 }
 
+// Generate a challenge to bind the next Google response.
 export function createGoogleChallenge(user = null) {
   if (!config.googleClientId) return { enabled: false };
 
@@ -34,6 +36,7 @@ export function createGoogleChallenge(user = null) {
   return { enabled: true, clientId: config.googleClientId, nonce };
 }
 
+// Validate the Google credential and extract verified identity fields.
 async function googleIdentity(credential, nonce, user = null) {
   if (!config.googleClientId) throw authError("Google sign-in is unavailable.", 503);
   const challenge = challenges.get(nonce);
@@ -64,8 +67,10 @@ async function googleIdentity(credential, nonce, user = null) {
   return { subject: payload.sub, email, name: payload.name?.trim(), hosted: email.endsWith("@gmail.com") || Boolean(payload.hd) };
 }
 
+// Build the public account and session response.
 const sessionFor = (user) => ({ user: toPublicUser(user), token: signToken(user) });
 
+// Resolve the verified Google identity to an app account.
 export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   const identity = await googleIdentity(credential, nonce);
   const linked = await prisma.googleIdentity.findUnique({
@@ -98,6 +103,7 @@ export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   }
 }
 
+// Handle a signed-in user's choice of login method.
 export async function chooseSignInMethod(user, body) {
   if (!user.googleIdentity || !user.passwordHash) throw authError("This account already uses one sign-in method.", 409);
   if (body.method === "google") {

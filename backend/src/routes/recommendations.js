@@ -21,6 +21,7 @@ const prefsSchema = z.object({
   excludeIds: z.array(z.coerce.number().int().positive()).max(500).optional(),
 });
 
+// Check incoming preferences before scoring candidates.
 function validatePrefs(body) {
   const prefs = prefsSchema.parse(body);
   if (!getMood(prefs.mood)) throw new Error("Invalid mood");
@@ -53,6 +54,7 @@ router.post("/verdict", requireAuth, async (req, res) => {
   }
 });
 
+// Remove the viewer's saved verdict.
 router.delete("/verdict", requireAuth, async (req, res) => {
   const parsed = z.object({id:z.string(), updatedAt:z.string().datetime()}).safeParse(req.body);
   if (!parsed.success) return res.sendStatus(400);
@@ -66,10 +68,12 @@ router.delete("/verdict", requireAuth, async (req, res) => {
   res.sendStatus(removed ? 200 : 409);
 });
 
+// Read the signed-in viewer's taste summary.
 router.get("/taste", requireAuth, async (req, res) => {
   res.set("Cache-Control", "private, no-store").json((await loadTaste(req.user.id)).summary);
 });
 
+// Allow guest matching and personalize when a session is present.
 router.post("/", optionalAuth, async (req, res, next) => {
   try {
     const prefs = validatePrefs(req.body);

@@ -11,6 +11,7 @@ import {
 
 const router = Router();
 
+// Read the timeline with optional viewer state.
 router.get("/feed", optionalAuth, async (req, res, next) => {
   try {
     const take = Math.min(Number(req.query.take) || 20, 50);
@@ -21,6 +22,7 @@ router.get("/feed", optionalAuth, async (req, res, next) => {
   }
 });
 
+// Publish a signed-in user's discussion.
 router.post("/posts", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({
@@ -38,6 +40,7 @@ router.post("/posts", requireAuth, async (req, res, next) => {
   }
 });
 
+// Append an authenticated response.
 router.post("/posts/:id/replies", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({
@@ -53,6 +56,7 @@ router.post("/posts/:id/replies", requireAuth, async (req, res, next) => {
   }
 });
 
+// Switch the viewer's reaction.
 router.post("/posts/:id/like", requireAuth, async (req, res, next) => {
   try {
     res.json(await toggleLike(req.user.id, req.params.id));
@@ -61,6 +65,7 @@ router.post("/posts/:id/like", requireAuth, async (req, res, next) => {
   }
 });
 
+// Apply discussion removal permissions.
 router.delete("/posts/:id", requireAuth, async (req, res, next) => {
   try {
     await softDeletePost(req.user.id, req.params.id, req.user.role);

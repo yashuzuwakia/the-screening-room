@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Film } from "lucide-react";
 import "./movie.css";
 
+// Display cover artwork with a fallback for missing images.
 export default function Poster({ src, title, className = "", eager = false }) {
   const [failedSrc, setFailedSrc] = useState(null);
 

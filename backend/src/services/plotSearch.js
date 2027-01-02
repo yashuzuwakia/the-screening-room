@@ -3,6 +3,7 @@ import { clues, concepts, shortlist } from "./plotClues.js";
 import "dotenv/config";
 import { prisma } from "../lib/prisma.js";
 
+// Send a time-limited model request using server-only credentials.
 async function gemini(method, body, timeout = 15000) {
   if (!process.env.GEMINI_API_KEY) throw new Error("Missing GEMINI_API_KEY");
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + method, {
@@ -15,6 +16,7 @@ async function gemini(method, body, timeout = 15000) {
   return response.json();
 }
 
+// Validate all 768 dimensions before serializing a database vector.
 export async function embed(text) {
   const data = await gemini("gemini-embedding-2:embedContent", {
     model: "models/gemini-embedding-2", content: { parts: [{ text }] }, outputDimensionality: 768,
@@ -24,6 +26,7 @@ export async function embed(text) {
   return JSON.stringify(values);
 }
 
+// Accept model picks only from the supplied candidate set.
 export async function rank(query, movies, timeout) {
   const data = await gemini("gemini-3.1-flash-lite:generateContent", {
     contents: [{ parts: [{ text: [
@@ -51,6 +54,7 @@ export async function rank(query, movies, timeout) {
 const cache = new Map();
 const attempts = new Map();
 
+// Keep short literal phrases when no negation changes their meaning.
 export function plotPhrase(query) {
   if (/\b(no|not|without|except|avoid|never)\b/i.test(query)) return "";
   const words = [...clues(query)];
@@ -59,10 +63,12 @@ export function plotPhrase(query) {
   return query.toLowerCase().replace(/\s+/g, " ").includes(phrase) ? phrase : "";
 }
 
+// Bound the expanded terms passed to PostgreSQL text search.
 export function searchTerms(query) {
   const terms = new Set([...clues(query), ...concepts(query).flat()]);
   return [...terms].slice(0, 32).join(" | ");
 }
+// Preserve strong clue matches when the reranker misses them.
 export async function selectMatches(query, movies, rerank = rank) {
   // Protect direct plot evidence even when a film has no vector yet.
   const direct = movies.filter(m => m.direct).slice(0, 3);
@@ -83,6 +89,7 @@ export async function selectMatches(query, movies, rerank = rank) {
 }
 setInterval(() => attempts.clear(), 60000).unref();
 
+// Combine text and vector retrieval with request limits and cached results.
 export async function describeMovie(req, res) {
   const query = typeof req.body?.query === "string" ? req.body.query.trim() : "";
   if (query.length < 8 || query.length > 500) return res.status(400).json({ error: "Enter 8 to 500 characters." });
@@ -96,6 +103,7 @@ export async function describeMovie(req, res) {
     const cacheKey = query.toLowerCase().replace(/\s+/g, " ");
     const hit = !userId && cache.get(cacheKey);
     if (hit && hit.until > Date.now()) return res.json({ results: hit.results });
+    // If embedding fails, literal clues can still match overviews outside the vector index.
     const vector = await embed(query).catch(() => null);
     const terms = searchTerms(query);
     const phrase = plotPhrase(query);

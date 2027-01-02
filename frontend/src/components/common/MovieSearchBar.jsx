@@ -7,6 +7,7 @@ import { pushRecentMovieSearch } from "../../utils/recentMovieSearches";
 import { formatRating } from "../../utils/format";
 import "./MovieSearchBar.css";
 
+// Coordinate typed text, recent searches and live suggestions.
 export default function MovieSearchBar({
   className = "",
   id: idProp,
@@ -35,6 +36,7 @@ export default function MovieSearchBar({
   const rootRef = useRef(null);
   const value = isControlled ? valueProp : internalValue;
 
+  // Keep edits synchronized with the current search text.
   const setValue = (next) => {
     if (isControlled) onChange?.(next);
     else setInternalValue(next);
@@ -50,6 +52,7 @@ export default function MovieSearchBar({
 
   useEffect(() => {
     if (!showSuggestions) return undefined;
+    // Close suggestions on outside interaction.
     const onDoc = (event) => {
       if (!rootRef.current?.contains(event.target)) {
         setOpen(false);
@@ -67,10 +70,12 @@ export default function MovieSearchBar({
     setActiveIndex(-1);
   }
 
+  // Remember the chosen query for later searches.
   const recordRecent = (q) => {
     if (q.length >= 2) pushRecentMovieSearch(q);
   };
 
+  // Open the results page for a text query.
   const goToSearch = (raw) => {
     const q = raw.trim();
     if (q.length < 2) {
@@ -80,11 +85,13 @@ export default function MovieSearchBar({
     navigate(`/search?q=${encodeURIComponent(q)}`);
   };
 
+  // Open a suggested title directly.
   const goToMovie = (id) => {
     setOpen(false);
     navigate(`/movie/${id}`);
   };
 
+  // Resolve the current selection before navigating.
   const commit = (raw) => {
     const q = raw.trim();
     setOpen(false);
@@ -96,6 +103,7 @@ export default function MovieSearchBar({
     goToSearch(q);
   };
 
+  // Prevent a page reload when confirming a query.
   const onSubmit = (event) => {
     event.preventDefault();
     if (activeIndex >= 0 && suggestions[activeIndex]) {
@@ -105,6 +113,7 @@ export default function MovieSearchBar({
     commit(value);
   };
 
+  // Move through suggestions and confirm or dismiss from the keyboard.
   const onKeyDown = (event) => {
     if (event.key === "Escape" && open) {
       setOpen(false);

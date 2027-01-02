@@ -5,12 +5,14 @@ import { isApiMode } from "../../services/apiClient.js";
 import { requestPasswordReset } from "../../services/authApi.js";
 import "./ForgotPassword.css";
 
+// Guide the viewer through requesting a reset email.
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // Send the reset request and surface delivery feedback.
   const submit = async (event) => {
     event.preventDefault();
     setError("");

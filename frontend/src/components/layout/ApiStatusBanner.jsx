@@ -3,8 +3,10 @@ import { useApiHealth } from "../../hooks/useApiHealth";
 import { isTmdbConfigured } from "../../services/tmdbClient";
 import "./ApiStatusBanner.css";
 
+// Explain API availability and expose a retry action.
 export default function ApiStatusBanner() {
   const { enabled, checked, ok, slow } = useApiHealth();
+  // Run a new connectivity check on request.
   const retry = () => window.location.reload();
   const tmdbOk = isTmdbConfigured;
 

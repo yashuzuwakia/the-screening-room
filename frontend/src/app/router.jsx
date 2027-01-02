@@ -1,3 +1,4 @@
+// Map URLs to page modules and keep shared navigation mounted across routes.
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import AppLayout from "../components/layout/AppLayout";
 import PageLoader from "../components/common/PageLoader";

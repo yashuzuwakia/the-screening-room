@@ -2,8 +2,10 @@ import { tmdbImage } from "./tmdbClient";
 import { mapStreamingProviders } from "../utils/streamingLinks.js";
 import { WATCH_REGION } from "../constants/platforms";
 
+// Round a rating to display precision.
 const roundRating = (value) => (value ? Math.round(value * 10) / 10 : null);
 
+// Map raw catalog fields into the shared card format.
 export function normalizeMovie(raw) {
   return {
     id: raw.id,
@@ -23,6 +25,7 @@ export function normalizeMovie(raw) {
   };
 }
 
+// Select a trailer from the available video metadata.
 function pickTrailer(videos = []) {
   const youtube = videos.filter((v) => v.site === "YouTube");
   const trailer =
@@ -32,6 +35,7 @@ function pickTrailer(videos = []) {
   return trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null;
 }
 
+// Extend the basic title shape with full detail fields.
 export function normalizeMovieDetails(raw, watchRegion = WATCH_REGION) {
   const regionCode = watchRegion?.toUpperCase() || "US";
   const regionProviders = raw["watch/providers"]?.results?.[regionCode];

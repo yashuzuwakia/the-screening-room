@@ -5,6 +5,7 @@ import { fromDbMovie, fromTmdbListItem, toDbMovieFields } from "../utils/movieDt
 
 const STALE_MS = config.movieStaleDays * 24 * 60 * 60 * 1000;
 
+// Store refreshed TMDB metadata.
 export async function upsertMovieFromTmdb(tmdbId) {
   const data = await tmdbFetch(`/movie/${tmdbId}`, {
     append_to_response: "credits,videos",
@@ -18,6 +19,7 @@ export async function upsertMovieFromTmdb(tmdbId) {
   });
 }
 
+// Ensure the local catalog has the requested titles.
 export async function ensureMoviesSynced(tmdbIds) {
   const unique = [...new Set(tmdbIds)];
   if (!unique.length) return;
@@ -37,6 +39,7 @@ export async function ensureMoviesSynced(tmdbIds) {
   await Promise.all(stale.slice(0, 25).map((id) => upsertMovieFromTmdb(id).catch((e) => console.warn("sync", id, e.message))));
 }
 
+// Combine list results with database metadata.
 export async function enrichMoviesFromDb(movies) {
   const ids = movies.map((m) => m.tmdbId ?? m.id);
   await ensureMoviesSynced(ids);
@@ -48,6 +51,7 @@ export async function enrichMoviesFromDb(movies) {
   });
 }
 
+// Load one title's full details.
 export async function getMovieDetails(tmdbId) {
   const row = await prisma.movie.findUnique({ where: { tmdbId } });
   const stale = !row || Date.now() - row.syncedAt.getTime() > STALE_MS;
@@ -94,12 +98,14 @@ export async function getMovieDetails(tmdbId) {
   };
 }
 
+// Fetch current popular titles.
 export async function listTrending() {
   const data = await tmdbFetch("/trending/movie/week");
   const movies = data.results.filter((m) => m.poster_path).map(fromTmdbListItem);
   return enrichMoviesFromDb(movies);
 }
 
+// Filter discoveries by genre.
 export async function listByGenre(genreId) {
   const data = await tmdbFetch("/discover/movie", {
     with_genres: genreId,

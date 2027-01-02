@@ -17,6 +17,7 @@ const uploadSchema = z.object({
 
 const router = Router();
 
+// Associate an accepted profile upload with the current account.
 router.post("/me/avatar", requireAuth, async (req, res, next) => {
   try {
     const { data, mimeType, name } = uploadSchema.parse(req.body);

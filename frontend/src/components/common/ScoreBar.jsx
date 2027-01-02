@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import "./common.css";
 
+// Represent a numeric score as a filled track.
 export default function ScoreBar({ label, value, delay = 0 }) {
   const tone = value >= 90 ? "high" : value >= 70 ? "mid" : "low";
 

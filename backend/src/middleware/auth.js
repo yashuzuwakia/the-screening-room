@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { config } from "../config.js";
 import { prisma } from "../lib/prisma.js";
 
+// Require a valid session before passing control to protected routes.
 export async function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {
@@ -24,6 +25,7 @@ export async function requireAuth(req, res, next) {
   }
 }
 
+// Attach a user when available while allowing guest requests.
 export async function optionalAuth(req, res, next) {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) return next();

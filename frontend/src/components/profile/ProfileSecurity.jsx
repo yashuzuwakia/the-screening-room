@@ -5,6 +5,7 @@ import { useProfile } from "../../hooks/useProfile";
 import { chooseSignInMethod } from "../../services/authApi.js";
 import GoogleSignInButton from "../common/GoogleSignInButton";
 
+// Present authentication settings for the current account.
 export default function ProfileSecurity() {
   const { googleLinked, hasPassword, mergeUser, saveProfile } = useProfile();
   const navigate = useNavigate();
@@ -12,11 +13,13 @@ export default function ProfileSecurity() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // Switch the active security form.
   const togglePanel = (next) => {
     setError("");
     setPanel((current) => current === next ? null : next);
   };
 
+  // Validate password input before submitting the change.
   const changePassword = async (event) => {
     event.preventDefault();
     if (saving) return;

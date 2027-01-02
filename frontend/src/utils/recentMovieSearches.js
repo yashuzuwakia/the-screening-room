@@ -1,6 +1,7 @@
 const STORAGE_KEY = "moviematch:recent-searches";
 const MAX = 8;
 
+// Load past queries for the search menu.
 export function readRecentMovieSearches() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -11,6 +12,7 @@ export function readRecentMovieSearches() {
   }
 }
 
+// Record the latest search for quick reuse.
 export function pushRecentMovieSearch(query) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return readRecentMovieSearches();

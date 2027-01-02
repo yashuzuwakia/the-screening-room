@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Clapperboard } from "lucide-react";
 import EmptyState from "../../components/common/EmptyState";
 
+// Offer a route back when no page matches the URL.
 export default function NotFound() {
   return (
     <div className="container page">

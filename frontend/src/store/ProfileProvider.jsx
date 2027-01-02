@@ -30,6 +30,7 @@ const EMPTY_PROFILE = {
   watchRegionTouched: false,
 };
 
+// Coordinate local profile data with authenticated account state.
 export default function ProfileProvider({ children }) {
   const [profile, setProfile] = useLocalStorage(STORAGE_KEY, EMPTY_PROFILE);
   const [initialToken] = useState(() => isApiMode() && getAuthToken());
@@ -75,11 +76,13 @@ export default function ProfileProvider({ children }) {
     };
   }, [apiAuth, initialToken, setProfile]);
 
+  // Initialize a browser-only profile.
   const signInLocal = (name, watchRegion = DEFAULT_WATCH_REGION) => {
     const next = isValidRegion(watchRegion) ? watchRegion.toUpperCase() : DEFAULT_WATCH_REGION;
     setProfile((current) => ({ ...current, name: name.trim(), watchRegion: next }));
   };
 
+  // Apply a server-authenticated session.
   const signInWithApi = async (credentials, mode) => {
     if (mode === "register") return registerUser(credentials);
     const result = mode === "google" ? await loginWithGoogle(credentials) : await loginUser(credentials);
@@ -102,6 +105,7 @@ export default function ProfileProvider({ children }) {
     return result;
   };
 
+  // Clear active account state when leaving a session.
   const signOut = () => {
     setHydrating(false);
     if (isApiMode()) logoutUser();
@@ -112,6 +116,7 @@ export default function ProfileProvider({ children }) {
     }));
   };
 
+  // Remember a recommendation search in profile history.
   const saveSearch = (prefs) =>
     setProfile((current) => {
       const key = JSON.stringify(prefs);
@@ -122,11 +127,13 @@ export default function ProfileProvider({ children }) {
       };
     });
 
+  // Remove previous search records.
   const clearHistory = () => setProfile((current) => ({ ...current, recentSearches: [] }));
 
   const watchRegion = isValidRegion(profile.watchRegion) ? profile.watchRegion.toUpperCase() : DEFAULT_WATCH_REGION;
   const watchRegionMeta = getRegion(watchRegion);
 
+  // Update the country used by catalog and provider requests.
   const setWatchRegion = (code) => {
     const next = code?.toUpperCase();
     if (!isValidRegion(next)) return;
@@ -149,6 +156,7 @@ export default function ProfileProvider({ children }) {
     }
   };
 
+  // Apply account fields to the current profile.
   const applyUser = (user) => {
     if (!user) return;
     setProfile((current) => ({
@@ -164,8 +172,10 @@ export default function ProfileProvider({ children }) {
     }));
   };
 
+  // Reconcile returned user fields with existing profile state.
   const mergeUser = (user) => applyUser(user);
 
+  // Persist edits using the active profile mode.
   const saveProfile = async (patch) => {
     if (isApiMode() && getAuthToken()) {
       const user = await updateUserProfile(patch);

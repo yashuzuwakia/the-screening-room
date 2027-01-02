@@ -1,6 +1,7 @@
 import MovieCard from "./MovieCard";
 import "./movie.css";
 
+// Lay out title cards or loading placeholders using the same grid.
 export default function MovieGrid({
   movies = [],
   isLoading = false,

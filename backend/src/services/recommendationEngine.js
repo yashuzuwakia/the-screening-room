@@ -8,10 +8,14 @@ const FINAL_CUT = 10;
 const PRIOR_VOTES = 1000;
 const PRIOR_RATING = 6.5;
 
+// Bound a score component to the unit interval.
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
+// Convert a normalized score to a display percentage.
 const toPercent = (n) => Math.round(n * 100);
+// Identify preferences that allow any streaming service.
 const wantsAnyPlatform = (platforms) => !platforms.length || platforms.includes("any");
 
+// Measure overlap with the requested genres.
 function genreAffinity(movieGenres, targetGenres) {
   if (!targetGenres.length) return 1;
   const hits = targetGenres.filter((g) => movieGenres.includes(g)).length;
@@ -19,6 +23,7 @@ function genreAffinity(movieGenres, targetGenres) {
   return clamp01(0.5 + 0.5 * (hits / targetGenres.length));
 }
 
+// Score duration against the selected viewing window.
 function runtimeFit(runtime, maxMinutes, runtimeFiltered) {
   if (!maxMinutes) return 1;
   if (!runtime) return runtimeFiltered ? 1 : 0.7;
@@ -26,11 +31,13 @@ function runtimeFit(runtime, maxMinutes, runtimeFiltered) {
   return clamp01(1 - (runtime - maxMinutes) / 60);
 }
 
+// Score provider availability against the user's choices.
 function platformFit(movie, platforms, platformFiltered) {
   if (wantsAnyPlatform(platforms) || platformFiltered) return 1;
   return 0.7;
 }
 
+// Combine preference signals into a comparable match score.
 export function scoreMovie(movie, prefs, { runtimeFiltered = false, platformFiltered = false, random = Math.random } = {}) {
   const mood = getMood(prefs.mood);
   const maxMinutes = getRuntimeOption(prefs.runtime)?.maxMinutes;
@@ -70,6 +77,7 @@ export function scoreMovie(movie, prefs, { runtimeFiltered = false, platformFilt
   };
 }
 
+// Order candidates by their individual match scores.
 export function rankMovies(movies, prefs, context, limit = FINAL_CUT) {
   return movies
     .map((movie) => scoreMovie(movie, prefs, context))
@@ -77,6 +85,7 @@ export function rankMovies(movies, prefs, context, limit = FINAL_CUT) {
     .slice(0, limit);
 }
 
+// Turn match signals into a viewer-facing explanation.
 export function explainMatch(movie, prefs) {
   const mood = getMood(prefs.mood);
   const matched = getGenreNames(movie.genreIds.filter((g) => prefs.genres.includes(g)));

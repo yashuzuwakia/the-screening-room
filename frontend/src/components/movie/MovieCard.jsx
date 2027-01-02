@@ -10,6 +10,7 @@ import { formatRating } from "../../utils/format";
 import VerdictBadge from "./VerdictBadge";
 import "./movie.css";
 
+// Render a reusable catalog card with optional selection and navigation.
 export default function MovieCard({
   movie,
   index = 0,
@@ -23,6 +24,7 @@ export default function MovieCard({
   const linkProps = onSelect
     ? {
         to: "#",
+        // Return the chosen title to the picker instead of following a link.
         onClick: (e) => {
           e.preventDefault();
           onSelect(movie);
@@ -31,6 +33,7 @@ export default function MovieCard({
     : disableNav
       ? {
           to: "#",
+          // Keep a preview card from navigating when links are disabled.
           onClick: (e) => {
             e.preventDefault();
           },

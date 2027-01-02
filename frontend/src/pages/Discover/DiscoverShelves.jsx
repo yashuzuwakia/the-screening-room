@@ -21,6 +21,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZ
 
 // Cancel obsolete requests when a country or filter changes.
 function useShelf(path) {
+  // Load release and previous-year shelves for the active region.
   const load = useCallback(signal => apiFetch(`/movies/shelves/${path}`, { auth: false, signal }), [path]);
   return useAsync(load);
 }

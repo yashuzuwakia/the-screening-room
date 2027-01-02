@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+// Decode a stored value with a fallback for missing or invalid data.
 function readJson(key, fallback) {
   try {
     const stored = window.localStorage.getItem(key);
@@ -9,6 +10,7 @@ function readJson(key, fallback) {
   }
 }
 
+// Keep component state synchronized with browser storage.
 export function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => readJson(key, initialValue));
 

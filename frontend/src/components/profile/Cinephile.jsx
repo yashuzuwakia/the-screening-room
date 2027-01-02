@@ -10,10 +10,12 @@ const icons = { thriller: Zap, buff: Film, curator: ListMusic };
 // Keep quiz playback independent from badge refreshes, including after the final answer.
 export default function Cinephile() {
   const [revision, setRevision] = useState(0);
+  // Request the signed-in viewer's quiz state.
   const load = useCallback(signal => apiFetch("/quiz", { signal }), []);
   const { data, error } = useAsync(load, revision);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Advance the revision to reload quiz progress.
   const refresh = () => setRevision(value => value + 1);
 
   // Persist each switch separately so two tabs can't overwrite unrelated selections.
@@ -60,6 +62,7 @@ function WeeklyQuiz({ answered, onFinish }) {
   const [feedback, setFeedback] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Submit the selected answer and handle the next quiz state.
   async function play(choice) {
     if (busy) return;
     setBusy(true);

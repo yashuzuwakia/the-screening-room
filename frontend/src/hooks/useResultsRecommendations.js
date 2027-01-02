@@ -13,6 +13,7 @@ export function useResultsRecommendations(prefs, excludeIds) {
   const { watchRegion } = useProfile();
   const [{ batch, excluded }, setBatch] = useState(() => ({ batch: 0, excluded: excludeIds.slice(-500) }));
 
+  // Resolve the picks for this results session.
   const fetcher = useCallback(() => {
     return getRecommendations({
       ...prefs,
@@ -26,6 +27,7 @@ export function useResultsRecommendations(prefs, excludeIds) {
 
   const canRequestFreshBatch = batch < MAX_BATCH_REFRESH && !data?.exhausted;
 
+  // Advance to a new set of recommendation candidates.
   const requestFreshBatch = useCallback((extra = []) => {
     if (!canRequestFreshBatch) return;
     setBatch(({ batch }) => ({ batch: batch + 1, excluded: [...new Set([...excludeIds, ...extra])].slice(-500) }));

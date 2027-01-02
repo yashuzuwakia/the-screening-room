@@ -5,6 +5,7 @@ const VERDICTS = [
   { id: "ugly", short: "The Ugly", score: 2 },
 ];
 
+// Translate the aggregate score into the community verdict shown on cards.
 export function communityVerdictFromScore(avgScore) {
   if (avgScore == null) return "unrated";
   const nearest = VERDICTS.reduce((best, v) =>

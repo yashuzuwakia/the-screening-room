@@ -11,16 +11,19 @@ import {
 
 const LIST_CAP = 24;
 
+// Represent an excluded ID when metadata is unavailable.
 function placeholderMovie(id) {
   return { id: Number(id), title: `Movie #${id}`, posterUrl: null, rating: null };
 }
 
+// Coordinate the exclusion list and restoration actions.
 export function useHiddenFromFind() {
   const location = useLocation();
   const [total, setTotal] = useState(() => loadSeenMovieIds().size);
   const [movies, setMovies] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Rebuild the displayed rows from saved exclusions.
   const reload = useCallback(async () => {
     setLoading(true);
     try {
@@ -61,6 +64,7 @@ export function useHiddenFromFind() {
   }, [reload, location.pathname]);
 
   useEffect(() => {
+    // Respond to exclusion changes elsewhere in the app.
     const onRefresh = () => reload();
     window.addEventListener(SEEN_CHANGED_EVENT, onRefresh);
     window.addEventListener("focus", onRefresh);
@@ -70,6 +74,7 @@ export function useHiddenFromFind() {
     };
   }, [reload]);
 
+  // Make selected titles eligible for recommendations again.
   const remove = useCallback(
     async (tmdbId) => {
       unmarkMovieSeen(tmdbId);

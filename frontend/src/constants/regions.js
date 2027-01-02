@@ -20,11 +20,13 @@ export const REGIONS = [
 export const DEFAULT_WATCH_REGION =
   import.meta.env.VITE_WATCH_REGION?.trim().toUpperCase() || inferRegionFromLocale() || "US";
 
+// Resolve a region code to its display metadata.
 export function getRegion(code) {
   const upper = code?.toUpperCase();
   return REGIONS.find((r) => r.code === upper) ?? { code: upper || "US", label: upper || "your region", flag: "🌍" };
 }
 
+// Suggest a country from browser locale settings.
 function inferRegionFromLocale() {
   try {
     const part = navigator.language?.split("-")[1];
@@ -34,6 +36,7 @@ function inferRegionFromLocale() {
   }
 }
 
+// Check the code against supported regions.
 export function isValidRegion(code) {
   return REGIONS.some((r) => r.code === code?.toUpperCase());
 }

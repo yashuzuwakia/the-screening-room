@@ -4,6 +4,7 @@ import EmptyState from "../common/EmptyState";
 import { useHiddenFromFind } from "../../hooks/useHiddenFromFind";
 import { formatRating } from "../../utils/format";
 
+// Show titles excluded from future picks with controls to restore them.
 export default function HiddenFromFindSection() {
   const { movies, total, loading, remove } = useHiddenFromFind();
 

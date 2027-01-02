@@ -12,6 +12,7 @@ const credentialsSchema = z.object({
   displayName: z.string().min(1).max(40).optional(),
 });
 
+// Create an account from the registration form.
 router.post("/register", async (req, res, next) => {
   try {
     const body = credentialsSchema.parse(req.body);
@@ -26,6 +27,7 @@ router.post("/register", async (req, res, next) => {
   }
 });
 
+// Authenticate the submitted credentials.
 router.post("/login", async (req, res, next) => {
   try {
     const body = credentialsSchema.pick({ email: true, password: true }).parse(req.body);
@@ -37,6 +39,7 @@ router.post("/login", async (req, res, next) => {
   }
 });
 
+// Return the current user after session verification.
 router.get("/me", requireAuth, (req, res) => {
   res.json({ user: toPublicUser(req.user) });
 });

@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch, isApiMode } from "../services/apiClient.js";
 
+// Probe the API without loading user data.
 async function pingApi() {
   const data = await apiFetch("/health", { auth: false });
   return Boolean(data.ok);
 }
 
+// Expose connection state to components that depend on the API.
 export function useApiHealth() {
   const enabled = isApiMode();
   const [state, setState] = useState({ checked: !enabled, ok: !enabled, error: null });
 
+  // Start a fresh probe after a failure.
   const retry = useCallback(async () => {
     if (!enabled) {
       setState({ checked: true, ok: true, error: null });

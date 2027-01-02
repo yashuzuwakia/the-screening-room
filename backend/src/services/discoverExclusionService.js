@@ -6,12 +6,14 @@ import {
 } from "../constants/discoverCuration.js";
 import { enrichPinsWithTitles, lockDiscoverSlot } from "./discoverPinService.js";
 
+// Derive the same list key used by featured titles.
 function slotWhere(data) {
   return resolveCurationSlot(data);
 }
 
 const pinInclude = { createdBy: { select: { displayName: true, email: true } } };
 
+// Read hidden titles for the requested admin filters.
 export async function listDiscoverExclusions({ region, listKind, genreId, activeOnly = false } = {}) {
   const where = {};
   if (region) where.region = region.toUpperCase();
@@ -27,6 +29,7 @@ export async function listDiscoverExclusions({ region, listKind, genreId, active
   });
 }
 
+// Build a membership set for the public catalog merge.
 export async function listActiveExcludedTmdbIds(region, { tab, genreId } = {}) {
   let where;
   if (tab === "global") {
@@ -48,6 +51,7 @@ export async function listActiveExcludedTmdbIds(region, { tab, genreId } = {}) {
   return new Set(rows.map((r) => r.tmdbId));
 }
 
+// Unpin and hide a title in one transaction.
 export async function createDiscoverExclusion(userId, data) {
   const slot = slotWhere(data);
   const listKind = slot.listKind;
@@ -101,6 +105,7 @@ export async function createDiscoverExclusion(userId, data) {
   });
 }
 
+// Change whether an exclusion is enforced.
 export async function updateDiscoverExclusion(id, data) {
   const patch = {};
   if (data.active != null) patch.active = Boolean(data.active);
@@ -111,6 +116,7 @@ export async function updateDiscoverExclusion(id, data) {
   });
 }
 
+// Restore eligibility by removing the exclusion.
 export async function deleteDiscoverExclusion(id) {
   return prisma.discoverExclusion.delete({ where: { id } });
 }

@@ -6,16 +6,21 @@ import { markMovieSeen, unmarkMovieSeen } from "../../utils/resultsPasses";
 import { useAsync } from "../../hooks/useAsync";
 import { CreateList } from "./Sharing";
 
+// Load watched titles for the current account.
 const load = signal => apiFetch("/seen/history",{signal});
+// Convert a stored score to a compact verdict.
 const rating = movie => verdictFromRating(movie)?.short ?? "Unrated";
+// Prepare sorted nonempty choices without duplicates.
 const unique = values => [...new Set(values.filter(Boolean))].sort();
 const language = new Intl.DisplayNames(["en"],{type:"language"});
 const country = new Intl.DisplayNames(["en"],{type:"region"});
 
+// Offer origin filters for viewing history.
 function Origins({ filters, update }) {
   const [state,set] = useState("Loading languages and countries…");
   useEffect(()=>{
     const controller = new AbortController();
+    // Resolve country information for the filter controls.
     async function fetchOrigins() {
       let more;
       do {
@@ -31,6 +36,7 @@ function Origins({ filters, update }) {
   return <>{filters}{state && <small role="status">{state}</small>}</>;
 }
 
+// Combine watch history filters, selection and bulk operations.
 export default function Watched() {
   const [rev,reload] = useState(0);
   const {data,error} = useAsync(load,rev);
@@ -66,18 +72,22 @@ export default function Watched() {
   if (sort === "Oldest watched") matches.reverse();
   const chosen = selection.length ? all.filter(m=>selection.includes(m.id)) : matches;
 
+  // Apply one filter change to the history view.
   function update(key,value) {
     setFilters({...filters,[key]:value});
     setLimit(24);
     select([]);
   }
+  // Build a selector from the available history values.
   function dropdown(key,label,options,display) {
     return <select aria-label={label} value={filters[key] || ""} onChange={e=>update(key,e.target.value)}>
       <option value="">{label}</option>
       {options.map(option=><option key={option} value={option}>{display ? display.of(option) : option}</option>)}
     </select>;
   }
+  // Clear previous feedback before opening a dialog.
   function open(value) { setMessage(""); setModal(value); }
+  // Apply a history operation and update undo feedback.
   async function change(action,m) {
     setBusy(true);
     setMessage("");

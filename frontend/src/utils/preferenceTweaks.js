@@ -11,12 +11,14 @@ const LIGHTER_MOOD = {
   funny: "relaxing",
 };
 
+// Create a variation with a lighter mood.
 export function prefsLighterMood(prefs) {
   const nextId = LIGHTER_MOOD[prefs.mood];
   if (!nextId || !getMood(nextId)) return null;
   return { ...prefs, mood: nextId };
 }
 
+// Change a genre while retaining the other preferences.
 export function prefsSwapOneGenre(prefs) {
   if (!prefs.genres?.length) return null;
   const current = [...prefs.genres];

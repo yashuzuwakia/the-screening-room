@@ -6,6 +6,7 @@ import { isApiMode } from "../../services/apiClient";
 import { resetPassword } from "../../services/authApi";
 import "../ForgotPassword/ForgotPassword.css";
 
+// Collect a replacement password for the reset link.
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const { hash } = useLocation();
@@ -35,6 +36,7 @@ export default function ResetPassword() {
     );
   }
 
+  // Submit the token and validated password together.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");

@@ -2,6 +2,7 @@ import { prisma } from "../lib/prisma.js";
 import { ensureMoviesSynced } from "./movieSync.js";
 import { fromDbMovie } from "../utils/movieDto.js";
 
+// Load saved titles with their display metadata.
 export async function listWatchlist(userId) {
   const items = await prisma.watchlistItem.findMany({
     where: { userId },
@@ -11,6 +12,7 @@ export async function listWatchlist(userId) {
   return items.map((item) => fromDbMovie(item.movie, { addedAt: item.addedAt }));
 }
 
+// Save a title for this account.
 export async function addToWatchlist(userId, tmdbId) {
   let movie = await prisma.movie.findUnique({ where: { tmdbId } });
   if (!movie) {
@@ -25,10 +27,12 @@ export async function addToWatchlist(userId, tmdbId) {
   return fromDbMovie(movie);
 }
 
+// Remove a single saved title for the current user.
 export async function removeFromWatchlist(userId, tmdbId) {
   return removeManyFromWatchlist(userId, [tmdbId]);
 }
 
+// Remove a selection without affecting other users.
 export async function removeManyFromWatchlist(userId, tmdbIds) {
   const ids = [...new Set(tmdbIds.map(Number).filter(id => Number.isInteger(id) && id > 0))];
   if (!ids.length) return 0;

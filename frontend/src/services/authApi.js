@@ -1,6 +1,7 @@
 import { apiFetch, setAuthToken } from "./apiClient.js";
 import { guessImageMime } from "../utils/imageMime.js";
 
+// Encode an avatar file for a JSON request.
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -18,6 +19,7 @@ function fileToBase64(file) {
   });
 }
 
+// Submit new account details for registration.
 export async function registerUser({ email, password, displayName, watchRegion }) {
   const data = await apiFetch("/auth/register", {
     method: "POST",
@@ -27,31 +29,37 @@ export async function registerUser({ email, password, displayName, watchRegion }
   return data;
 }
 
+// Exchange email and password for a session.
 export async function loginUser({ email, password }) {
   const data = await apiFetch("/auth/login", { method: "POST", body: { email, password }, auth: false });
   if (data.token) setAuthToken(data.token);
   return data;
 }
 
+// End the current client session.
 export function logoutUser() {
   setAuthToken(null);
 }
 
+// Resolve the account behind the stored session.
 export async function fetchMe() {
   const data = await apiFetch("/auth/me");
   return data.user;
 }
 
+// Persist the selected streaming region.
 export async function updateUserWatchRegion(watchRegion) {
   const data = await apiFetch("/auth/me", { method: "PATCH", body: { watchRegion } });
   return data.user;
 }
 
+// Send editable profile fields to the account endpoint.
 export async function updateUserProfile(body) {
   const data = await apiFetch("/auth/me", { method: "PATCH", body });
   return data.user;
 }
 
+// Upload an avatar and return the server response.
 export async function uploadProfileAvatar(file) {
   const data = await fileToBase64(file);
   const payload = await apiFetch("/auth/me/avatar", {
@@ -65,23 +73,28 @@ export async function uploadProfileAvatar(file) {
   return payload;
 }
 
+// Initiate the email recovery flow.
 export async function requestPasswordReset(email) {
   return apiFetch("/auth/forgot-password", { method: "POST", body: { email }, auth: false });
 }
 
+// Exchange a recovery credential for a new password.
 export async function resetPassword({ token, password }) {
   return apiFetch("/auth/reset-password", { method: "POST", body: { token, password }, auth: false });
 }
 
+// Submit the confirmation token from the emailed link.
 export function verifyEmail(token, password) {
   return apiFetch("/auth/verify-email", { method: "POST", body: { token, password }, auth: false });
 }
 
+// Request a challenge before Google authentication.
 export function requestGoogleChallenge(confirmGoogle) {
   const path = confirmGoogle ? "/auth/me/sign-in-method/challenge" : "/auth/google/challenge";
   return apiFetch(path, { method: "POST", auth: confirmGoogle });
 }
 
+// Send the Google credential for server verification.
 export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   const result = await apiFetch("/auth/google", {
     method: "POST", body: { credential, nonce, watchRegion }, auth: false,
@@ -90,6 +103,7 @@ export async function loginWithGoogle({ credential, nonce, watchRegion }) {
   return result;
 }
 
+// Submit the requested account sign-in method.
 export async function chooseSignInMethod(body) {
   const result = await apiFetch("/auth/me/sign-in-method", { method: "POST", body });
   setAuthToken(result.token);

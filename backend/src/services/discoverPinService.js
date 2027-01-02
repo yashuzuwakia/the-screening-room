@@ -12,18 +12,22 @@ export async function lockDiscoverSlot(tx, slot) {
   await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext(${JSON.stringify(slot)}))`;
 }
 
+// Normalize the list identity before querying pins.
 function slotWhere(data) {
   return resolveCurationSlot(data);
 }
 
+// Recover the affected list from a persisted pin.
 function slotWhereFromPin(pin) {
   return slotWhere({ region: pin.region, listKind: pin.listKind, genreId: pin.genreId });
 }
 
+// Keep a requested rank inside the featured range.
 function clampPosition(position) {
   return Math.min(MAX_PINS_PER_SLOT, Math.max(1, Number(position) || 1));
 }
 
+// Renumber the ordered rows and drop overflow.
 async function reassignPositions(tx, orderedPins) {
   const list = orderedPins.slice(0, MAX_PINS_PER_SLOT);
   for (let i = 0; i < list.length; i++) {
@@ -38,6 +42,7 @@ async function reassignPositions(tx, orderedPins) {
   }
 }
 
+// Read pins in deterministic display order.
 async function loadSlotPins(tx, slot) {
   return tx.discoverPin.findMany({
     where: slot,
@@ -45,6 +50,7 @@ async function loadSlotPins(tx, slot) {
   });
 }
 
+// Remove the previous occurrence before inserting at a one-based rank.
 function insertAtPosition(sortedPins, pin, targetPosition, { replaceTmdbId } = {}) {
   let list = sortedPins.filter((p) => p.id !== pin.id);
   if (replaceTmdbId != null) {
@@ -57,6 +63,7 @@ function insertAtPosition(sortedPins, pin, targetPosition, { replaceTmdbId } = {
 
 const pinInclude = { createdBy: { select: { displayName: true, email: true } } };
 
+// Fetch pins matching the admin's scope filters.
 export async function listDiscoverPins({ region, listKind, genreId, activeOnly = false } = {}) {
   const where = {};
   if (region) where.region = region.toUpperCase();
@@ -71,6 +78,7 @@ export async function listDiscoverPins({ region, listKind, genreId, activeOnly =
   });
 }
 
+// Join local title metadata to admin rows.
 export async function enrichPinsWithTitles(pins) {
   if (!pins?.length) return [];
   const tmdbIds = [...new Set(pins.map((p) => p.tmdbId))];
@@ -116,6 +124,7 @@ export async function listActivePinEntries(region, { tab, genreId } = {}) {
   }));
 }
 
+// Insert a featured title and reconcile its exclusion.
 export async function createDiscoverPin(userId, data) {
   const slot = slotWhere(data);
   const listKind = slot.listKind;
@@ -174,6 +183,7 @@ export async function createDiscoverPin(userId, data) {
   });
 }
 
+// Move or edit a pin within its original list.
 export async function updateDiscoverPin(id, data) {
   return prisma.$transaction(async (tx) => {
     const current = await tx.discoverPin.findUnique({ where: { id } });
@@ -210,6 +220,7 @@ export async function updateDiscoverPin(id, data) {
   });
 }
 
+// Remove a pin and close the gap in its list.
 export async function deleteDiscoverPin(id) {
   return prisma.$transaction(async (tx) => {
     const pin = await tx.discoverPin.findUnique({ where: { id } });

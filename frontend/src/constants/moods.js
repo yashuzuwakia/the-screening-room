@@ -33,4 +33,5 @@ export const MOODS = [
   { id: "surprise", label: "Surprise Me", Icon: Dices, adjective: "unexpected", genreIds: [] },
 ];
 
+// Look up the preset that drives mood scoring.
 export const getMood = (id) => MOODS.find((mood) => mood.id === id);

@@ -14,6 +14,7 @@ const actionPrompts = new Map([
   ["watchlist", "Sign in or create an account to save this movie."],
 ]);
 
+// Coordinate the available account sign-in methods.
 export default function Login() {
   const { state } = useLocation();
   const candidate = state?.returnTo;
@@ -34,6 +35,7 @@ export default function Login() {
 
   if (isSignedIn) return <Navigate to={returnTo} replace />;
 
+  // Submit credentials and continue the pending navigation.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");

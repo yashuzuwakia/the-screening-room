@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Popcorn } from "lucide-react";
 
+// Render shared footer navigation and site information.
 export default function Footer() {
   return (
     <footer className="footer">

@@ -10,6 +10,7 @@ import { useWatchlist } from "../../hooks/useWatchlist";
 import { formatRuntime } from "../../utils/format";
 import "./Watchlist.css";
 
+// Manage saved titles and bulk removal.
 export default function Watchlist() {
   const { isSignedIn, isHydrating } = useProfile();
   const { items, removeMany, synced, loadError, reload } = useWatchlist();
@@ -27,11 +28,13 @@ export default function Watchlist() {
   const selectedCount = selected.size;
   const allSelected = items.length > 0 && selectedCount === items.length;
 
+  // Clear selection when leaving management mode.
   const exitManage = () => {
     setManageMode(false);
     setSelected(new Set());
   };
 
+  // Toggle one title in the current selection.
   const toggleSelect = (id) => {
     setSelected((current) => {
       const next = new Set(current);
@@ -41,11 +44,13 @@ export default function Watchlist() {
     });
   };
 
+  // Select the displayed watchlist entries.
   const selectAll = () => {
     if (allSelected) setSelected(new Set());
     else setSelected(new Set(items.map((m) => m.id)));
   };
 
+  // Apply the confirmed removal to selected titles.
   const confirmRemoval = async () => {
     if (!pending || busy) return;
     setBusy(true);

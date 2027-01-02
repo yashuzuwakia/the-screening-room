@@ -2,8 +2,10 @@ import { prisma } from "../lib/prisma.js";
 import { getGenreName, getGenreNames } from "../constants/genres.js";
 import { rank } from "./plotSearch.js";
 
+// Aggregate preference signals from previously rated titles.
 export function summarize(ratings, saved, sessions, seen) {
   const weights = new Map();
+  // Accumulate one contribution to a taste signal.
   const add = (genres, amount) => {
     for (const id of genres) weights.set(id, (weights.get(id) ?? 0) + amount);
   };
@@ -20,6 +22,7 @@ export function summarize(ratings, saved, sessions, seen) {
     loved: ratings.filter(r => r.score >= 9).length } };
 }
 
+// Build the viewer's profile from stored interactions.
 export async function loadTaste(userId) {
   const where = {userId};
   const movie = {select:{tmdbId:true, genreIds:true}};
@@ -31,6 +34,7 @@ export async function loadTaste(userId) {
   ]));
 }
 
+// Apply a taste adjustment to an individual candidate.
 export function adjust(movie, taste, similarity = 0) {
   const ids = movie.genreIds ?? [];
   const affinity = ids.reduce((n,id)=> n + Math.tanh(taste.weights.get(id) ?? 0),0) / Math.max(1,ids.length);
@@ -41,6 +45,7 @@ export function adjust(movie, taste, similarity = 0) {
 }
 
 const reranks = new Map();
+// Reuse pending reranks and reserve a daily slot before calling Gemini.
 async function fastRank(db, query, shortlist) {
   const key = JSON.stringify([query,shortlist.map(m=>m.id)]);
   const existing = reranks.get(key);
@@ -66,6 +71,7 @@ async function fastRank(db, query, shortlist) {
   return request;
 }
 
+// Use the viewer's taste profile to refine recommendations.
 export async function personalize(movies, taste, userId, prefs, db = prisma) {
   if (!movies.length || !taste.weights.size) return movies;
   const ids = movies.map(m=>m.id);

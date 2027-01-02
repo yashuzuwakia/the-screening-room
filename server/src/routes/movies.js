@@ -6,6 +6,7 @@ import { z } from "zod";
 
 const router = Router();
 
+// Load trending catalog entries.
 router.get("/trending", async (req, res, next) => {
   try {
     res.json({ movies: await listTrending() });
@@ -14,6 +15,7 @@ router.get("/trending", async (req, res, next) => {
   }
 });
 
+// Filter the catalog by genre.
 router.get("/discover", async (req, res, next) => {
   try {
     const genreId = Number(req.query.genreId);
@@ -24,6 +26,7 @@ router.get("/discover", async (req, res, next) => {
   }
 });
 
+// Resolve one title's full metadata.
 router.get("/:tmdbId", optionalAuth, async (req, res, next) => {
   try {
     const tmdbId = Number(req.params.tmdbId);
@@ -40,6 +43,7 @@ router.get("/:tmdbId", optionalAuth, async (req, res, next) => {
   }
 });
 
+// Save the current user's feedback.
 router.put("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({
@@ -56,6 +60,7 @@ router.put("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   }
 });
 
+// Remove one user's contribution to the aggregate.
 router.delete("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   try {
     await deleteRating(req.user.id, Number(req.params.tmdbId));

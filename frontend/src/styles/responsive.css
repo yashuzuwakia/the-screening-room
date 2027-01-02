@@ -1,3 +1,4 @@
+/* Layout adjustments for smaller viewports. */
 /* Mobile shell: compact top bar + fixed bottom tab navigation */
 @media (max-width: 720px) {
   :root {

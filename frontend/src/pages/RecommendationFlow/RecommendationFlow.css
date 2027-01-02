@@ -1,3 +1,4 @@
+/* Preference wizard steps and choice cards. */
 .flow {
   position: relative;
   min-height: calc(100vh - var(--nav-height));

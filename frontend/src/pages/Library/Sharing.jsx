@@ -3,10 +3,13 @@ import { Link } from "react-router-dom";
 import { apiFetch } from "../../services/apiClient";
 import { useAsync } from "../../hooks/useAsync";
 
+// Retrieve the viewer's existing share links.
 const load = signal => apiFetch("/library/lists", { signal });
+// Offer sharing actions for one public token.
 function ShareActions({ token }) {
   const url = window.location.origin + "/shared#" + token;
   const [message, setMessage] = useState("");
+  // Copy a complete share URL to the clipboard.
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -23,12 +26,14 @@ function ShareActions({ token }) {
   </div>;
 }
 
+// Collect a list name and rating visibility preference.
 export function CreateList({ movies, close }) {
   const [name,setName] = useState("My movie picks");
   const [ratings,setRatings] = useState(false);
   const [busy,setBusy] = useState(false);
   const [token,setToken] = useState("");
   const [error,setError] = useState("");
+  // Submit the selected IDs and sharing options.
   async function create() {
     setBusy(true);
     try {
@@ -52,10 +57,12 @@ export function CreateList({ movies, close }) {
   </>;
 }
 
+// Manage active links owned by this account.
 export function Links() {
   const [rev,refresh] = useState(0);
   const {data,error} = useAsync(load,rev);
   const [failed,setFailed] = useState(false);
+  // Disable future access through the selected link.
   async function revoke(list) {
     if (!window.confirm("Revoke access to “"+list.name+"” for everyone with the link?")) return;
     setFailed(false);

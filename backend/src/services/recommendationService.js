@@ -15,12 +15,14 @@ const EXTRA_CANDIDATE_PAGES = [3, 4, 5];
 const DEEP_CANDIDATE_PAGES = [6, 7];
 const THEATRICAL_WINDOW_DAYS = 60;
 
+// Format the release cutoff as an ISO calendar date.
 function isoDaysAgo(days) {
   const date = new Date();
   date.setDate(date.getDate() - days);
   return date.toISOString().slice(0, 10);
 }
 
+// Gather candidate pages for one set of discovery constraints.
 async function discoverPages(params, pageNumbers = CANDIDATE_PAGES) {
   const pages = await Promise.all(pageNumbers.map(page => discoverTitles(tmdbFetch, params, page)));
   const seen = new Set();
@@ -30,12 +32,14 @@ async function discoverPages(params, pageNumbers = CANDIDATE_PAGES) {
     .map(fromTmdbListItem);
 }
 
+// Remove titles the viewer has excluded from this search.
 function withoutExcluded(movies, excludeIds) {
   if (!excludeIds?.length) return movies;
   const blocked = new Set(excludeIds.map(Number));
   return movies.filter((m) => !blocked.has(m.id));
 }
 
+// Build the candidate pool from TMDB discovery requests.
 async function fetchRemoteCandidates(prefs, pageNumbers = CANDIDATE_PAGES) {
   const watchRegion = (prefs.watchRegion || config.watchRegion || "US").toUpperCase();
   const mood = getMood(prefs.mood);

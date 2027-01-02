@@ -4,6 +4,7 @@ import { uploadCommunityMedia } from "../../services/communityApi.js";
 import { COMMUNITY_MEDIA_MAX } from "../../utils/communityMedia.js";
 import "./CommentComposer.css";
 
+// Manage comment text and attachments before submission.
 export default function CommentComposer({
   text,
   mediaUrls,
@@ -21,15 +22,18 @@ export default function CommentComposer({
 
   const atMediaLimit = mediaUrls.length >= COMMUNITY_MEDIA_MAX;
 
+  // Include a selected attachment in the draft.
   const appendMedia = (url) => {
     if (!url || mediaUrls.includes(url) || mediaUrls.length >= COMMUNITY_MEDIA_MAX) return;
     onMediaUrlsChange([...mediaUrls, url]);
   };
 
+  // Drop an attachment without clearing typed text.
   const removeMedia = (url) => {
     onMediaUrlsChange(mediaUrls.filter((item) => item !== url));
   };
 
+  // Upload the selected file and surface any validation failure.
   const handleUpload = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";

@@ -1,0 +1,39 @@
+/* Index counters and title rows reuse the dashboard's list and form styles. */
+.rag { margin: 26px 0 48px; }
+.rag header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.rag h2, .rag h3 { font-family: var(--font-display); margin: 0 0 6px; }
+.rag-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 14px;
+}
+.rag-meter {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 20px;
+}
+.rag-meter strong { font-size: 1.55rem; color: var(--color-text); }
+.rag-meter div { color: var(--color-text-muted); }
+.rag-meter progress { width: 100%; height: 9px; accent-color: var(--color-accent); }
+.rag-info {
+  margin: 16px 0 32px;
+  background: var(--color-accent-soft);
+  padding: 18px 20px;
+  border-radius: 16px;
+}
+.rag-info p { margin: 8px 0; }
+.rag small { line-height: 1.5; }
+.rag .dashboard__list li { gap: 6px; padding: 14px 18px; }
+.rag .dashboard__list small { flex-shrink: 0; }
+.rag .dashboard__list a:hover { color: var(--color-accent); }

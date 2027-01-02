@@ -8,16 +8,19 @@ import { requireAuthEmail, sendAuthEmail } from "./emailService.js";
 
 const AVATAR_PATH_RE = /^\/api\/uploads\/(avatars|community)\/[a-zA-Z0-9_.-]+$/i;
 
+// Store a digest rather than a reusable reset credential.
 function hashResetToken(raw) {
   return crypto.createHash("sha256").update(raw).digest("hex");
 }
 
+// Issue a signed session for the authenticated account.
 export function signToken(user) {
   return jwt.sign({ sub: user.id, role: user.role, version: user.sessionVersion }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   });
 }
 
+// Select client-safe fields and omit credentials.
 export function toPublicUser(user) {
   return {
     id: user.id,
@@ -32,6 +35,7 @@ export function toPublicUser(user) {
   };
 }
 
+// Reject unsupported profile image locations.
 export function assertAvatarUrl(avatarUrl) {
   if (avatarUrl == null || avatarUrl === "") return null;
   if (typeof avatarUrl !== "string" || avatarUrl.length > 500) {
@@ -46,6 +50,7 @@ export function assertAvatarUrl(avatarUrl) {
   throw err;
 }
 
+// Create an account from validated sign-up details.
 export async function register({ email, password, displayName, watchRegion }) {
   const normalized = email.trim().toLowerCase();
   const exists = await prisma.user.findUnique({ where: { email: normalized }, include: { googleIdentity: true } });
@@ -70,6 +75,7 @@ export async function register({ email, password, displayName, watchRegion }) {
   return { message: "Check your inbox for a verification link before signing in." };
 }
 
+// Check credentials before issuing a session.
 export async function login({ email, password }) {
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: normalized }, include: { googleIdentity: true } });
@@ -93,11 +99,13 @@ export async function login({ email, password }) {
   return { user: toPublicUser(user), token: signToken(user) };
 }
 
+// Look up the account referenced by a session.
 export async function getUserById(id) {
   const user = await prisma.user.findUnique({ where: { id }, include: { googleIdentity: true } });
   return user ? toPublicUser(user) : null;
 }
 
+// Save the country used for provider and catalog queries.
 export async function updateWatchRegion(userId, watchRegion) {
   const region = normalizeWatchRegion(watchRegion);
   const user = await prisma.user.update({
@@ -108,6 +116,7 @@ export async function updateWatchRegion(userId, watchRegion) {
   return toPublicUser(user);
 }
 
+// Apply editable account fields after validation.
 export async function updateProfile(userId, { displayName, avatarUrl, watchRegion, currentPassword, newPassword }) {
   const user = await prisma.user.findUnique({ where: { id: userId }, include: { googleIdentity: true } });
   if (!user) {
@@ -163,6 +172,7 @@ export async function updateProfile(userId, { displayName, avatarUrl, watchRegio
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const VERIFY_RESEND_MS = 60 * 1000;
 
+// Convert a plaintext password into a salted verifier.
 async function hashPassword(password) {
   if (Buffer.byteLength(password, "utf8") > 72) {
     const error = new Error("Password must be at most 72 bytes.");
@@ -172,16 +182,19 @@ async function hashPassword(password) {
   return bcrypt.hash(password, 12);
 }
 
+// Use a common error for unusable account links.
 function invalidLink() {
   const error = new Error("This link is invalid or has expired. Request a new one.");
   error.status = 400;
   return error;
 }
 
+// Build the frontend URL containing a one-time credential.
 function accountLink(path, token) {
   return new URL(path + "#token=" + token, config.clientOrigin).href;
 }
 
+// Deliver the verification link to the account address.
 async function sendVerification(user) {
   requireAuthEmail();
   const raw = crypto.randomBytes(32).toString("hex");
@@ -217,6 +230,7 @@ async function sendVerification(user) {
   }
 }
 
+// Validate and consume the email confirmation credential.
 export async function verifyEmail(rawToken, password) {
   const tokenHash = hashResetToken(rawToken);
   const user = await prisma.user.findFirst({
@@ -237,6 +251,7 @@ export async function verifyEmail(rawToken, password) {
   return { message: "Email verified. You can now sign in." };
 }
 
+// Arrange reset instructions for an eligible account.
 export async function requestPasswordReset(email) {
   const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
   if (!user?.passwordHash) return;
@@ -267,6 +282,7 @@ export async function requestPasswordReset(email) {
   }
 }
 
+// Consume the reset token and replace the stored password.
 export async function resetPasswordWithToken(rawToken, newPassword) {
   const record = await prisma.passwordResetToken.findFirst({
     where: { tokenHash: hashResetToken(rawToken), expiresAt: { gt: new Date() } },

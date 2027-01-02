@@ -19,6 +19,7 @@ function usePopularPreview(fetcher, region, revision = 0) {
     if (!region) return;
     const controller = new AbortController();
     const cached = savedPicks(region);
+    // Prefer saved picks before fetching a bundled preview.
     async function readPreview() {
       if (cached) return cached;
       if (!["global","IN","US"].includes(region)) return null;
@@ -38,6 +39,7 @@ function usePopularPreview(fetcher, region, revision = 0) {
 
 /** Worldwide popular — unchanged when country changes. */
 export function useTrendingMovies() {
+  // Keep the worldwide request stable across renders.
   const fetcher = useCallback(() => getGlobalPopularMovies(), []);
   return usePopularPreview(fetcher, "global");
 }
@@ -45,6 +47,7 @@ export function useTrendingMovies() {
 /** Popular in the user's selected country. */
 export function useRegionalPopularMovies() {
   const { watchRegion } = useProfile();
+  // Reload local picks when the viewing country changes.
   const fetcher = useCallback(() => getTrendingMovies(watchRegion), [watchRegion]);
   return usePopularPreview(fetcher, watchRegion);
 }
@@ -55,6 +58,7 @@ export function useRegionalPopularMovies() {
  */
 export function useMovieList(genreId, scope = "global", reloadEpoch = 0) {
   const { watchRegion } = useProfile();
+  // Select the genre, country or worldwide endpoint for this tab.
   const fetcher = useCallback(() => {
     if (genreId != null) return getMoviesByGenre(genreId, watchRegion);
     if (scope === "regional") return getTrendingMovies(watchRegion);
@@ -63,6 +67,7 @@ export function useMovieList(genreId, scope = "global", reloadEpoch = 0) {
   return usePopularPreview(fetcher, genreId != null ? null : scope === "regional" ? watchRegion : "global", reloadEpoch);
 }
 
+// Keep paginated results tied to the active query and filters.
 export function useMovieSearch(query, options = {}) {
   const trimmed = typeof query === "string" ? query.trim() : "";
   const sort = options.sort ?? "relevance";
@@ -72,6 +77,7 @@ export function useMovieSearch(query, options = {}) {
   const { watchRegion } = useProfile();
   const region = options.region ?? watchRegion;
 
+  // Cancel the previous search when its inputs change.
   const fetcher = useCallback(
     (signal) => searchMovies(trimmed, { sort, year, minRating, page, region, signal }),
     [trimmed, sort, year, minRating, page, region],
@@ -79,6 +85,7 @@ export function useMovieSearch(query, options = {}) {
   return useAsync(fetcher);
 }
 
+// Wait for typing to settle before looking up suggestions.
 export function useMovieSuggest(query, { enabled = true, limit = 8, lookup = suggestMovies } = {}) {
   const trimmed = typeof query === "string" ? query.trim() : "";
   const [settledQuery, setSettledQuery] = useState("");
@@ -88,6 +95,7 @@ export function useMovieSuggest(query, { enabled = true, limit = 8, lookup = sug
     return () => window.clearTimeout(timer);
   }, [enabled, trimmed]);
   const requestQuery = enabled && trimmed === settledQuery ? settledQuery : "";
+  // Skip superseded queries and pass cancellation to the lookup.
   const fetcher = useCallback((signal) => {
     if (!requestQuery) return Promise.resolve(null);
     return lookup(requestQuery, limit, signal);
@@ -100,8 +108,10 @@ export function useMovieSuggest(query, { enabled = true, limit = 8, lookup = sug
   };
 }
 
+// Keep full title details scoped to the selected region.
 export function useMovieDetails(id) {
   const { watchRegion } = useProfile();
+  // Avoid a network request when no title is selected.
   const fetcher = useCallback(
     () => (id ? getMovieDetails(id, watchRegion) : Promise.resolve(null)),
     [id, watchRegion],

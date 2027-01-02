@@ -15,6 +15,7 @@ const REGION_OPTIONS = REGIONS.map((r) => ({
 
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
+// Manage editable profile details and image changes.
 export default function ProfileEditPanel({ onClose }) {
   const { name, avatarUrl, watchRegion, useApi, saveProfile, mergeUser } = useProfile();
   const formId = useId();
@@ -31,6 +32,7 @@ export default function ProfileEditPanel({ onClose }) {
 
   const resolvedPreview = resolveApiMediaUrl(previewUrl);
 
+  // Validate the chosen avatar before updating the draft.
   const handleAvatarPick = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -70,12 +72,14 @@ export default function ProfileEditPanel({ onClose }) {
     }
   };
 
+  // Remove the current avatar selection.
   const clearAvatar = () => {
     setPreviewUrl(null);
     setPendingAvatarUrl(null);
     setError("");
   };
 
+  // Save edited fields and report upload or profile errors.
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
@@ -200,6 +204,7 @@ export default function ProfileEditPanel({ onClose }) {
   );
 }
 
+// Use the first nonblank character as an uppercase avatar fallback.
 function trimmedInitial(value) {
   const ch = value?.trim()?.charAt(0);
   return ch ? ch.toUpperCase() : "?";

@@ -10,12 +10,14 @@ import { enrichMoviesFromDb } from "./movieSync.js";
 const CANDIDATE_PAGES = [1, 2];
 const THEATRICAL_WINDOW_DAYS = 60;
 
+// Compute an ISO date cutoff.
 function isoDaysAgo(days) {
   const date = new Date();
   date.setDate(date.getDate() - days);
   return date.toISOString().slice(0, 10);
 }
 
+// Gather discovery pages.
 async function discoverPages(params) {
   const pages = await Promise.all(CANDIDATE_PAGES.map((page) => tmdbFetch("/discover/movie", { ...params, page })));
   const seen = new Set();
@@ -25,6 +27,7 @@ async function discoverPages(params) {
     .map(fromTmdbListItem);
 }
 
+// Fetch remote titles for scoring.
 async function fetchRemoteCandidates(prefs) {
   const mood = getMood(prefs.mood);
   const maxMinutes = getRuntimeOption(prefs.runtime)?.maxMinutes;
@@ -72,6 +75,7 @@ async function fetchRemoteCandidates(prefs) {
   return { candidates, context: { runtimeFiltered: true, platformFiltered } };
 }
 
+// Rank the assembled candidate pool against user preferences.
 export async function getRecommendations(prefs) {
   const startedAt = Date.now();
   let candidates = [];

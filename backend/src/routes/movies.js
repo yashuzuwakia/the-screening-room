@@ -16,6 +16,7 @@ import { z } from "zod";
 
 const router = Router();
 
+// Choose the worldwide or country-specific feed.
 router.get("/trending", async (req, res, next) => {
   try {
     const scope = typeof req.query.scope === "string" ? req.query.scope : undefined;
@@ -32,6 +33,7 @@ router.get("/trending", async (req, res, next) => {
   }
 });
 
+// Return popular catalog picks.
 router.get("/popular", async (req, res, next) => {
   try {
     res.json({ movies: await listGlobalPopular(), scope: "global" });
@@ -59,6 +61,7 @@ router.get("/shelves/:kind", async (req, res, next) => {
   }
 });
 
+// Apply genre and regional discovery filters.
 router.get("/discover", async (req, res, next) => {
   try {
     const genreId = Number(req.query.genreId);
@@ -73,6 +76,7 @@ router.get("/discover", async (req, res, next) => {
   }
 });
 
+// Keep autocomplete separate from full paginated search.
 router.get("/search/suggest", async (req, res, next) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
@@ -84,6 +88,7 @@ router.get("/search/suggest", async (req, res, next) => {
   }
 });
 
+// Validate title search filters and return matching results.
 router.get("/search", async (req, res, next) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
@@ -126,6 +131,7 @@ router.get("/series/:id", optionalAuth, async (req, res, next) => {
   }
 });
 
+// Resolve a catalog ID after all named routes have matched.
 router.get("/:tmdbId", optionalAuth, async (req, res, next) => {
   try {
     const tmdbId = Number(req.params.tmdbId);
@@ -143,6 +149,7 @@ router.get("/:tmdbId", optionalAuth, async (req, res, next) => {
   }
 });
 
+// Save feedback for the authenticated viewer.
 router.put("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({
@@ -159,6 +166,7 @@ router.put("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   }
 });
 
+// Clear only this viewer's rating.
 router.delete("/:tmdbId/rating", requireAuth, async (req, res, next) => {
   try {
     const movie = await deleteRating(req.user.id, Number(req.params.tmdbId));

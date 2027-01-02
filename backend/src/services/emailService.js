@@ -1,5 +1,6 @@
 import { config } from "../config.js";
 
+// Check that account email delivery is configured.
 export function requireAuthEmail() {
   if (config.authEmailApiKey && config.authEmailFrom) return;
   const error = new Error("Account email is temporarily unavailable. Please try again later.");
@@ -7,10 +8,12 @@ export function requireAuthEmail() {
   throw error;
 }
 
+// Report reset availability without exposing credentials.
 export function passwordResetDeliveryStatus() {
   return { emailConfigured: Boolean(config.authEmailApiKey && config.authEmailFrom) };
 }
 
+// Send transactional account mail through the configured provider.
 export async function sendAuthEmail({ to, subject, text }) {
   requireAuthEmail();
   try {

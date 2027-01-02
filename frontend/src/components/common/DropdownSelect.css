@@ -1,3 +1,4 @@
+/* Menu positioning and selected and focused options. */
 .dropdown-select {
   position: relative;
   display: flex;

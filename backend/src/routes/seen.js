@@ -6,8 +6,10 @@ import { addSeenMovies, listSeenTmdbIds, removeSeenMovies } from "../services/se
 
 const router = Router();
 
+// Keep viewing exclusions private to the signed-in account.
 router.use(requireAuth);
 
+// Read watched titles with their history metadata.
 router.get("/history", async (req, res, next) => {
   try {
     res.set("Cache-Control", "private, no-store").json(await watchHistory(req.user.id));
@@ -16,6 +18,7 @@ router.get("/history", async (req, res, next) => {
   }
 });
 
+// Return the IDs used to exclude previous selections.
 router.get("/", async (req, res, next) => {
   try {
     const tmdbIds = await listSeenTmdbIds(req.user.id);
@@ -25,6 +28,7 @@ router.get("/", async (req, res, next) => {
   }
 });
 
+// Allow this title to appear in future searches.
 router.delete("/:tmdbId", async (req, res, next) => {
   try {
     const tmdbId = Number(req.params.tmdbId);
@@ -36,6 +40,7 @@ router.delete("/:tmdbId", async (req, res, next) => {
   }
 });
 
+// Add the submitted IDs to the viewer's exclusions.
 router.post("/", async (req, res, next) => {
   try {
     const body = z

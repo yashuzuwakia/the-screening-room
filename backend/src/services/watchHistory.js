@@ -1,8 +1,10 @@
 import { getGenreNames } from "../constants/genres.js";
+// Check whether an entry has review content.
 export const hasReview = review => Boolean(review?.trim() && !/^verdict:(love|good|bad|ugly)$/.test(review));
 import { prisma } from "../lib/prisma.js";
 import { tmdbImage } from "../lib/tmdb.js";
 
+// Load the viewer's watched titles and associated feedback.
 export async function watchHistory(userId, db = prisma) {
   const where = { userId };
   const select = { tmdbId: true, title: true, posterPath: true, genreIds: true, releaseDate: true };

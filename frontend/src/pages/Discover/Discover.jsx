@@ -61,13 +61,16 @@ const TABS = [
 ];
 
 const SORTS = {
+  // Order by descending TMDB popularity.
   popular: { label: "Most popular", compare: (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0) },
   rating: {
     label: "Highest rated",
+    // Break rating ties using vote count.
     compare: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.voteCount ?? 0) - (a.voteCount ?? 0),
   },
   newest: {
     label: "Newest",
+    // Sort ISO release dates with newest first.
     compare: (a, b) => (b.releaseDate || "").localeCompare(a.releaseDate || ""),
   },
 };
@@ -78,6 +81,7 @@ const formats = [
   { value: "series", label: "Web series" },
 ];
 
+// Coordinate country, genre, format and editorial controls.
 export default function Discover() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { watchRegion, watchRegionMeta, setWatchRegion, isAdmin } = useProfile();
@@ -94,19 +98,23 @@ export default function Discover() {
   const { data, isLoading, error, preview } = useMovieList(activeTab.genreId, scope, listEpoch);
   const compare = SORTS[sortKey].compare;
   const format = formats.find(item => item.value === searchParams.get("format"))?.value ?? "all";
+  // Keep featured ranks ahead of the chosen catalog sort.
   const ordered = useMemo(() => sortDiscoverMovies(data, compare), [data, compare]);
   const movies = format === "all" || curateMode ? ordered :
     ordered.filter(movie => isSeries(movie.id) === (format === "series"));
+  // Invalidate live results after an editorial change.
   const reloadList = () => setListEpoch((n) => n + 1);
 
   const heroImage = movies[0]?.backdropUrl ?? movies[0]?.posterUrl;
 
+  // Preserve unrelated URL filters when changing one control.
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);
     Object.entries(changes).forEach(([key, value]) => next.set(key, value));
     setSearchParams(next, { replace: true });
   };
 
+  // Switch to local picks when changing country from worldwide.
   const handleWatchRegion = (code) => {
     const prev = watchRegion;
     setWatchRegion(code);
@@ -115,12 +123,14 @@ export default function Discover() {
     }
   };
 
+  // Leave editing mode before switching lists.
   const handleTab = (tabId) => {
     setCurateNotice("");
     setCurateMode(false);
     updateParams({ tab: tabId });
   };
 
+  // Clear custom rankings while keeping hidden titles excluded.
   const resetDefaultOrder = async () => {
     const ok = window.confirm(
       "Clear your custom featured order for this tab and country? The list goes back to TMDB + your sort setting. Hidden titles stay hidden.",

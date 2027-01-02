@@ -6,6 +6,7 @@ import { badgeProgress, currentWeek, generateRound } from "../services/quiz.js";
 import { conflict } from "../services/library.js";
 
 const router = Router();
+// Keep personal quiz history behind authentication.
 router.use(requireAuth, (req, res, next) => {
   res.set("Cache-Control", "private, no-store");
   next();
@@ -20,6 +21,7 @@ router.get("/", async (req, res) => {
   res.json({ answered: round?.answered ?? 0, badges: await badgeProgress(member) });
 });
 
+// Change the selected badge's sharing preference.
 router.put("/badges/:id", async (req, res) => {
   const member = req.user.id;
   const id = req.params.id;

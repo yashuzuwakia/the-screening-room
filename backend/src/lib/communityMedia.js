@@ -16,6 +16,7 @@ const ALLOWED_HOSTS = new Set([
 
 export const COMMUNITY_MEDIA_MAX = MAX_MEDIA;
 
+// Normalize attachments before validating a comment.
 export function normalizeMediaUrls(input) {
   if (!input) return [];
   const list = Array.isArray(input) ? input : [];
@@ -33,6 +34,7 @@ export function normalizeMediaUrls(input) {
   return out;
 }
 
+// Check whether an attachment uses a supported media location.
 export function isAllowedMediaUrl(url) {
   if (typeof url === "string" && url.startsWith("/api/uploads/community/")) return true;
   if (typeof url === "string" && url.startsWith("/uploads/community/")) return true;
@@ -53,6 +55,7 @@ export function isAllowedMediaUrl(url) {
   return IMAGE_EXT.test(parsed.pathname);
 }
 
+// Allow media-only comments while rejecting empty submissions.
 export function assertCommentContent({ body, mediaUrls }) {
   const text = body?.trim() ?? "";
   const media = normalizeMediaUrls(mediaUrls);
@@ -64,6 +67,7 @@ export function assertCommentContent({ body, mediaUrls }) {
   return { body: text, mediaUrls: media };
 }
 
+// Decode persisted attachments for the response.
 export function readMediaUrlsFromDb(value) {
   if (!value) return [];
   if (Array.isArray(value)) return value.filter((u) => typeof u === "string");

@@ -3,12 +3,14 @@ import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
 import { config } from "../config.js";
 
+// Sign a session for the authenticated account.
 export function signToken(user) {
   return jwt.sign({ sub: user.id, role: user.role }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   });
 }
 
+// Select the response fields safe for the client.
 export function toPublicUser(user) {
   return {
     id: user.id,
@@ -19,6 +21,7 @@ export function toPublicUser(user) {
   };
 }
 
+// Create a user with a hashed password.
 export async function register({ email, password, displayName }) {
   const normalized = email.trim().toLowerCase();
   const exists = await prisma.user.findUnique({ where: { email: normalized } });
@@ -40,6 +43,7 @@ export async function register({ email, password, displayName }) {
   return { user: toPublicUser(user), token: signToken(user) };
 }
 
+// Validate credentials before starting a session.
 export async function login({ email, password }) {
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: normalized } });
@@ -59,6 +63,7 @@ export async function login({ email, password }) {
   return { user: toPublicUser(user), token: signToken(user) };
 }
 
+// Resolve a session's account ID.
 export async function getUserById(id) {
   const user = await prisma.user.findUnique({ where: { id } });
   return user ? toPublicUser(user) : null;

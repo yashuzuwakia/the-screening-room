@@ -8,6 +8,7 @@ const STORAGE_KEY = "moviematch:recent-find-picks";
 const MAX_IDS_PER_PREFS = 20;
 const MAX_FINGERPRINTS = 30;
 
+// Normalize choices so equivalent selections share a history key.
 export function prefsFingerprint(prefs) {
   if (!prefs) return "";
   const genres = [...(prefs.genres ?? [])].sort((a, b) => a - b).join(",");
@@ -15,10 +16,12 @@ export function prefsFingerprint(prefs) {
   return `${prefs.mood}|${genres}|${platforms}|${prefs.runtime}`;
 }
 
+// Derive the lookup key for a preference combination.
 export function prefsSearchKey(prefs) {
   return preferencesToSearch(prefs).replace(/^\?/, "");
 }
 
+// Read recent picks with a safe empty fallback.
 function loadStore() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -29,6 +32,7 @@ function loadStore() {
   }
 }
 
+// Persist the updated pick history.
 function saveStore(data) {
   try {
     const keys = Object.keys(data);
@@ -59,6 +63,7 @@ export function recordPrefsPick(prefs, tmdbId) {
   saveStore(store);
 }
 
+// Retrieve titles recently recommended for equivalent preferences.
 export function recentPickIdsForPrefs(prefs) {
   const fp = prefsFingerprint(prefs);
   if (!fp) return [];

@@ -10,8 +10,10 @@ import { providerWatchUrl } from "../utils/streamingLinks.js";
 import { applySearchOptions, rankSearchResults } from "../utils/movieSearch.js";
 import { mergeCuratedDiscover } from "../utils/curatedMovies.js";
 
+// Compare by descending popularity.
 const byPopularity = (a, b) => b.popularity - a.popularity;
 
+// Use the alternate data source when the primary request fails.
 async function withFallback(remote, local) {
   if (!isTmdbConfigured) return local();
   try {
@@ -23,8 +25,10 @@ async function withFallback(remote, local) {
   }
 }
 
+// Exclude titles without usable artwork.
 const withPosters = (results) => results.filter((m) => m.poster_path).map(normalizeMovie);
 
+// Choose between API and client catalog sources.
 async function preferApi(apiCall, clientFallback, previewRegion) {
   if (!isApiMode()) return clientFallback();
   try {
@@ -37,6 +41,7 @@ async function preferApi(apiCall, clientFallback, previewRegion) {
   }
 }
 
+// Merge discovery pages before enforcing the mixed-format limit.
 async function discoverFromClient(discoverParams, limit = 40) {
   const pages = await Promise.all([1, 2, 3].map(page => discoverTitles(tmdbFetch, discoverParams, page)));
   const seen = new Set();
@@ -51,6 +56,7 @@ async function discoverFromClient(discoverParams, limit = 40) {
   return balancedCatalog(withPosters(merged), limit);
 }
 
+// Combine regional client results with static curation.
 async function trendingFromClient(region) {
   const resolved = region?.toUpperCase() || "US";
   const discoverParams = regionalDiscoverQuery(resolved);
@@ -65,6 +71,7 @@ async function trendingFromClient(region) {
   return mergeCuratedDiscover(base, resolved, { tab: "regional" });
 }
 
+// Filter by genre and fall back to local titles when needed.
 async function byGenreFromClient(genreId, region) {
   const resolved = region?.toUpperCase() || "US";
   const params = genreDiscoverQuery(resolved, genreId);
@@ -80,6 +87,7 @@ async function byGenreFromClient(genreId, region) {
   );
 }
 
+// Fetch worldwide titles with a bundled fallback.
 function globalPopularFromClient() {
   return withFallback(
     async () => withPosters((await discoverTitles(tmdbFetch, { sort_by: "popularity.desc", include_adult: false }, 1)).results),
@@ -88,6 +96,7 @@ function globalPopularFromClient() {
 }
 
 const lists = new Map();
+// Read recent browser picks while live results are loading.
 export function savedPicks(region) {
   const path = "/movies/trending?" + (region === "global" ? "scope=global" : "region="+region);
   try {
@@ -97,6 +106,7 @@ export function savedPicks(region) {
   return null;
 }
 
+// Share simultaneous requests and cache successful previews.
 function popularList(path) {
   const key = "popular:" + path;
   // Saved titles are previews only. Always refresh the published list.
@@ -120,6 +130,7 @@ export function getGlobalPopularMovies() {
   );
 }
 
+// Load the popularity feed for a specific country.
 export function getTrendingMovies(region) {
   const code = (region || WATCH_REGION).toUpperCase();
   const query = `?region=${encodeURIComponent(code)}`;
@@ -143,6 +154,7 @@ const EMPTY_SEARCH = {
   hasMore: false,
 };
 
+// Match text against the bundled catalog.
 function localSearchFallback(query, options = {}) {
   const q = query.trim();
   const needle = q.toLowerCase();
@@ -170,6 +182,7 @@ function localSearchFallback(query, options = {}) {
   };
 }
 
+// Normalize direct TMDB results for the search page.
 async function searchFromClient(query, options = {}) {
   const q = query.trim();
   if (q.length < 2) return { ...EMPTY_SEARCH, query: q };
@@ -200,6 +213,7 @@ async function searchFromClient(query, options = {}) {
   );
 }
 
+// Build a small suggestion list for autocomplete.
 async function suggestFromClient(query, limit = 8, signal) {
   const q = query.trim();
   if (q.length < 2) return { suggestions: [], query: q };
@@ -220,6 +234,7 @@ async function suggestFromClient(query, limit = 8, signal) {
   );
 }
 
+// Encode search filters for the API request.
 function searchQueryParams(query, options = {}) {
   const params = new URLSearchParams({ q: query.trim() });
   if (options.page) params.set("page", String(options.page));
@@ -230,6 +245,7 @@ function searchQueryParams(query, options = {}) {
   return params.toString();
 }
 
+// Resolve a page of matching titles from the configured source.
 export function searchMovies(query, options = {}) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return Promise.resolve({ ...EMPTY_SEARCH, query: q });
@@ -239,6 +255,7 @@ export function searchMovies(query, options = {}) {
   );
 }
 
+// Return typeahead candidates for the current input.
 export function suggestMovies(query, limit = 8, signal) {
   const q = typeof query === "string" ? query.trim() : "";
   if (q.length < 2) return Promise.resolve({ suggestions: [], query: q });
@@ -249,6 +266,7 @@ export function suggestMovies(query, limit = 8, signal) {
   );
 }
 
+// Load a genre tab for the selected country.
 export function getMoviesByGenre(genreId, region) {
   const code = (region || WATCH_REGION).toUpperCase();
   return preferApi(
@@ -260,6 +278,7 @@ export function getMoviesByGenre(genreId, region) {
   );
 }
 
+// Resolve the bundled details for an offline title.
 function localDetails(id, watchRegion = WATCH_REGION) {
   const movie = fallbackMovies.find((m) => String(m.id) === String(id));
   if (!movie) return null;
@@ -291,7 +310,9 @@ function localDetails(id, watchRegion = WATCH_REGION) {
   };
 }
 
+// Fetch complete title metadata directly from TMDB.
 function detailsFromClient(id, watchRegion) {
+  // Prepare a fallback for unavailable remote details.
   const local = () => {
     const details = localDetails(id, watchRegion);
     if (!details) throw new Error("We couldn't find that movie.");
@@ -305,6 +326,7 @@ function detailsFromClient(id, watchRegion) {
   }, local);
 }
 
+// Select the details source for a catalog ID.
 export async function getMovieDetails(id, watchRegion) {
   const regionQuery = watchRegion ? `?region=${encodeURIComponent(watchRegion)}` : "";
   return preferApi(async () => {
@@ -313,6 +335,7 @@ export async function getMovieDetails(id, watchRegion) {
   }, () => detailsFromClient(id, watchRegion));
 }
 
+// Persist a verdict choice for this title.
 export async function submitMovieVerdict(tmdbId, verdictId) {
   const verdict = getVerdict(verdictId);
   if (!verdict) throw new Error("Invalid verdict");
@@ -322,6 +345,7 @@ export async function submitMovieVerdict(tmdbId, verdictId) {
   });
 }
 
+// Submit numeric feedback and return the updated result.
 export async function submitMovieRating(tmdbId, score, review) {
   return apiFetch(`/movies/${tmdbId}/rating`, {
     method: "PUT",
@@ -329,6 +353,7 @@ export async function submitMovieRating(tmdbId, score, review) {
   });
 }
 
+// Remove the viewer's rating from the title.
 export async function deleteMovieRating(tmdbId) {
   return apiFetch(`/movies/${tmdbId}/rating`, { method: "DELETE" });
 }

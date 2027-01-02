@@ -2,6 +2,7 @@
 
 const IN_LANGUAGES = "hi|ta|te|ml|kn|mr|bn";
 
+// Choose country or language constraints for local discovery.
 export function regionalDiscoverQuery(region) {
   const code = region?.toUpperCase();
   if (!code) return null;
@@ -35,6 +36,7 @@ export function regionalDiscoverQuery(region) {
   };
 }
 
+// Combine regional constraints with a genre filter.
 export function genreDiscoverQuery(region, genreId) {
   const code = region?.toUpperCase() || "US";
   const regional = regionalDiscoverQuery(code);
@@ -53,6 +55,7 @@ export function applyRegionalDiscover(base, region) {
   return { ...base, ...regional };
 }
 
+// Deduplicate poster-bearing titles while preserving the preferred feed order.
 export function mergeTmdbMoviePages(pages, { localFirst = true } = {}) {
   const popular = pages[0]?.results ?? [];
   const regional = pages.slice(1).flatMap((page) => page?.results ?? []);

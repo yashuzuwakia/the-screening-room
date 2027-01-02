@@ -18,6 +18,7 @@ import "./AdminDiscover.css";
 
 const DEFAULT = { region: "IN", listKind: "regional", genreId: "" };
 
+// Manage title exclusions independently of the featured order.
 export default function AdminDiscover() {
   const { isAdmin, isSignedIn } = useProfile();
   const [exclusions, setExclusions] = useState([]);
@@ -31,6 +32,7 @@ export default function AdminDiscover() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  // Build filters for reading the selected scope.
   const slotQuery = useCallback(() => {
     if (form.listKind === "global") {
       return { region: GLOBAL_DISCOVER_REGION, listKind: "global" };
@@ -42,12 +44,14 @@ export default function AdminDiscover() {
     };
   }, [form.region, form.listKind, form.genreId]);
 
+  // Build the list identity for a write.
   const slotBody = () => ({
     region: form.listKind === "global" ? GLOBAL_DISCOVER_REGION : form.region,
     listKind: form.listKind,
     genreId: form.listKind === "genre" ? Number(form.genreId) : null,
   });
 
+  // Refresh hidden titles for this selection.
   const loadExclusions = useCallback(async () => {
     const data = await listDiscoverExclusions(slotQuery());
     setExclusions(data.exclusions ?? []);
@@ -76,6 +80,7 @@ export default function AdminDiscover() {
     );
   }
 
+  // Find candidate titles by name and optional year.
   const runSearch = async (event) => {
     event?.preventDefault();
     setSearching(true);
@@ -91,6 +96,7 @@ export default function AdminDiscover() {
     }
   };
 
+  // Exclude the selected TMDB title.
   const hideSelected = async () => {
     if (!selectedTmdbId) {
       setError("Pick a movie from search results first.");
@@ -117,6 +123,7 @@ export default function AdminDiscover() {
     }
   };
 
+  // Remove an exclusion by its database ID.
   const restoreExclusion = async (id) => {
     setBusy(true);
     setError("");

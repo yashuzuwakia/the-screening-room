@@ -14,6 +14,7 @@ import {
 
 const router = Router();
 
+// Include viewer-specific reactions when a session is available.
 router.get("/movies/:tmdbId/posts", optionalAuth, async (req, res, next) => {
   try {
     const take = Math.min(Number(req.query.take) || 20, 50);
@@ -26,6 +27,7 @@ router.get("/movies/:tmdbId/posts", optionalAuth, async (req, res, next) => {
   }
 });
 
+// Bind the new discussion to its title and author.
 router.post("/movies/:tmdbId/posts", requireAuth, async (req, res, next) => {
   try {
     const tmdbId = Number(req.params.tmdbId);
@@ -45,6 +47,7 @@ router.post("/movies/:tmdbId/posts", requireAuth, async (req, res, next) => {
   }
 });
 
+// Serve the timeline to guests and signed-in viewers.
 router.get("/feed", optionalAuth, async (req, res, next) => {
   try {
     const take = Math.min(Number(req.query.take) || 20, 50);
@@ -55,6 +58,7 @@ router.get("/feed", optionalAuth, async (req, res, next) => {
   }
 });
 
+// Load the selected post with the viewer's reaction state.
 router.get("/posts/:id", optionalAuth, async (req, res, next) => {
   try {
     res.json(await getPost(req.params.id, req.user?.id ?? null));
@@ -64,6 +68,7 @@ router.get("/posts/:id", optionalAuth, async (req, res, next) => {
   }
 });
 
+// Associate the new discussion with the authenticated author.
 router.post("/posts", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({
@@ -82,6 +87,7 @@ router.post("/posts", requireAuth, async (req, res, next) => {
   }
 });
 
+// Add an authenticated reply to the selected post.
 router.post("/posts/:id/replies", requireAuth, async (req, res, next) => {
   try {
     const schema = z.object({
@@ -98,6 +104,7 @@ router.post("/posts/:id/replies", requireAuth, async (req, res, next) => {
   }
 });
 
+// Toggle only the current viewer's reaction.
 router.post("/posts/:id/like", requireAuth, async (req, res, next) => {
   try {
     res.json(await toggleLike(req.user.id, req.params.id));
@@ -106,6 +113,7 @@ router.post("/posts/:id/like", requireAuth, async (req, res, next) => {
   }
 });
 
+// Request removal under the current user's permissions.
 router.delete("/posts/:id", requireAuth, async (req, res, next) => {
   try {
     await softDeletePost(req.user.id, req.params.id, req.user.role);

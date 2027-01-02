@@ -6,6 +6,7 @@ import { Bookmark, BookmarkCheck } from "lucide-react";
 import { useWatchlist } from "../../hooks/useWatchlist";
 import "./movie.css";
 
+// Reflect whether the current title is saved.
 export default function WatchlistButton({ movie, variant = "full", className = "" }) {
   const { has, toggle, synced } = useWatchlist();
   const { isSignedIn, isHydrating } = useProfile();
@@ -14,6 +15,7 @@ export default function WatchlistButton({ movie, variant = "full", className = "
   const [pending, setPending] = useState(null);
   const [error, setError] = useState("");
   const saved = pending ?? has(movie.id);
+  // Handle sign-in and update the watchlist selection.
   const handleToggle = async () => {
     if (isApiMode() && !isSignedIn) return requestLogin("watchlist");
     if (pendingRef.current || !synced) return;

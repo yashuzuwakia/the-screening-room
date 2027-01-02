@@ -22,6 +22,7 @@ const spinOffs = new Set([330459, 348350, 211672, 315162, 417859]);
 // Show a story order only when the entire reviewed lineup is present.
 export default function MovieSeries({ movie, revision }) {
   const { collectionId } = movie;
+  // Fetch collection membership and viewing order for this title.
   const fetchSeries = useCallback(signal => apiFetch(`/movies/series/${collectionId}`, { signal }), [collectionId]);
   const { data } = useAsync(fetchSeries, revision);
   const { isSignedIn, isHydrating } = useProfile();

@@ -24,12 +24,15 @@ import { deleteAccount, requestPrivacyCleanup } from "../services/privacyService
 
 const router = Router();
 
+// Prevent caching of sensitive admin responses.
 router.use((req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 
+// Check identity and role before mounting any child routes.
 router.use(requireAuth, requireAdmin);
+// Keep dashboard operations behind the same authorization boundary.
 router.use("/dashboard", dashboard);
 
 const deletionSchema = z.object({
@@ -37,6 +40,7 @@ const deletionSchema = z.object({
   ownershipConfirmed: z.literal(true),
 });
 
+// Handle the requested account removal and related cleanup.
 router.post("/account-deletions", async (req, res, next) => {
   const request = deletionSchema.safeParse(req.body);
   if (!request.success) return res.status(400).json({ error: "A valid email and ownership confirmation are required." });
@@ -59,6 +63,7 @@ const pinSchema = z.object({
   active: z.boolean().optional(),
 });
 
+// Read featured slots with their display titles.
 router.get("/discover-pins", async (req, res, next) => {
   try {
     const region = typeof req.query.region === "string" ? req.query.region : undefined;
@@ -85,6 +90,7 @@ const slotSchema = z.object({
   genreId: z.coerce.number().int().optional().nullable(),
 });
 
+// Remove featured positions without clearing exclusions.
 router.post("/discover-pins/reset", async (req, res, next) => {
   try {
     const body = slotSchema.parse(req.body);
@@ -101,6 +107,7 @@ router.post("/discover-pins/reset", async (req, res, next) => {
   }
 });
 
+// Validate the proposed order before replacing the list atomically.
 router.post("/discover-pins/reorder", async (req, res, next) => {
   try {
     const body = reorderSchema.parse(req.body);
@@ -122,6 +129,7 @@ router.post("/discover-pins/reorder", async (req, res, next) => {
   }
 });
 
+// Create a pin under the signed-in administrator.
 router.post("/discover-pins", async (req, res, next) => {
   try {
     const body = pinSchema.parse(req.body);
@@ -143,6 +151,7 @@ router.post("/discover-pins", async (req, res, next) => {
   }
 });
 
+// Edit one saved pin by database ID.
 router.patch("/discover-pins/:id", async (req, res, next) => {
   try {
     const schema = z.object({
@@ -165,6 +174,7 @@ router.patch("/discover-pins/:id", async (req, res, next) => {
   }
 });
 
+// Remove a position without blocking organic discovery.
 router.delete("/discover-pins/:id", async (req, res, next) => {
   try {
     await deleteDiscoverPin(req.params.id);
@@ -182,6 +192,7 @@ const exclusionSchema = z.object({
   active: z.boolean().optional(),
 });
 
+// Return hidden entries with recognizable title labels.
 router.get("/discover-exclusions", async (req, res, next) => {
   try {
     const region = typeof req.query.region === "string" ? req.query.region : undefined;
@@ -194,6 +205,7 @@ router.get("/discover-exclusions", async (req, res, next) => {
   }
 });
 
+// Record an exclusion for the selected list.
 router.post("/discover-exclusions", async (req, res, next) => {
   try {
     const body = exclusionSchema.parse(req.body);
@@ -216,6 +228,7 @@ router.post("/discover-exclusions", async (req, res, next) => {
   }
 });
 
+// Change the exclusion's active state.
 router.patch("/discover-exclusions/:id", async (req, res, next) => {
   try {
     const schema = z.object({ active: z.boolean().optional() });
@@ -233,6 +246,7 @@ router.patch("/discover-exclusions/:id", async (req, res, next) => {
   }
 });
 
+// Restore a title to the eligible catalog.
 router.delete("/discover-exclusions/:id", async (req, res, next) => {
   try {
     await deleteDiscoverExclusion(req.params.id);
@@ -242,6 +256,7 @@ router.delete("/discover-exclusions/:id", async (req, res, next) => {
   }
 });
 
+// Include films and series in the admin picker.
 router.get("/movies/search", async (req, res, next) => {
   try {
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";

@@ -1,3 +1,4 @@
+/* Home page sections and responsive artwork. */
 .home {
   margin-top: calc(var(--nav-height) * -1);
 }

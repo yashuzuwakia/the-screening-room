@@ -2,6 +2,7 @@
 const poster = (id) =>
   `https://images.unsplash.com/${id}?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=500`;
 
+// Build a local title in the same shape as remote catalog results.
 const movie = (id, title, year, rating, runtime, platform, genreIds, posterId, overview, popularity) => ({
   id,
   title,

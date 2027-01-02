@@ -1,7 +1,9 @@
 // TMDB uses separate ID spaces. Reserve a positive int32 range for TV so existing
 // movie links, ratings, watchlists and recommendation exclusions keep their IDs.
-const TV_OFFSET = 1_000_000_000;
+export const TV_OFFSET = 1_000_000_000;
+// Identify series IDs in the app's reserved range.
 export const isSeries = id => Number(id) > TV_OFFSET;
+// Convert an app ID back to the corresponding TMDB endpoint.
 export const titlePath = id => isSeries(id) ? `/tv/${Number(id) - TV_OFFSET}` : `/movie/${Number(id)}`;
 
 const seriesGenres = new Map([[10759, [28, 12]], [10765, [878, 14]], [10768, [10752]], [10762, [10751]]]);
@@ -56,7 +58,6 @@ export function seriesParams(params) {
   return tv;
 }
 
-// A cinema-only request has no TV matches. A failure in one feed still allows the other.
 // Reserve room for both formats before applying the list limit.
 export function balancedCatalog(items, limit) {
   const groups = [items.filter(item => !isSeries(item.id)), items.filter(item => isSeries(item.id))];
@@ -67,6 +68,7 @@ export function balancedCatalog(items, limit) {
   return ordered.slice(0, limit);
 }
 
+// Allow either media feed to succeed independently while preserving cinema-only filters.
 export async function discoverTitles(fetchTmdb, params, page) {
   const films = fetchTmdb("/discover/movie", { ...params, page });
   if (params.with_release_type || params.with_genres?.includes(",")) return films;

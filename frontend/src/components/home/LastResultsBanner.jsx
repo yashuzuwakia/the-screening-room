@@ -10,15 +10,19 @@ import {
 } from "../../utils/resultsSession";
 import "./ContinueFindBanner.css";
 
+// Offer a return path to the last recommendation session.
 export default function LastResultsBanner() {
   const [session, setSession] = useState(() => loadResultsSession());
 
+  // Read the saved results state.
   const refresh = useCallback(() => setSession(loadResultsSession()), []);
 
   useEffect(() => {
+    // Track session changes originating in other tabs.
     const onStorage = (event) => {
       if (event.key === RESULTS_SESSION_STORAGE_KEY) refresh();
     };
+    // Refresh on local results events.
     const onSession = () => refresh();
     window.addEventListener("storage", onStorage);
     window.addEventListener("moviematch:results-session", onSession);
@@ -30,6 +34,7 @@ export default function LastResultsBanner() {
 
   if (!session) return null;
 
+  // Clear the saved session and dismiss its banner.
   const discard = () => {
     clearResultsSession();
     refresh();

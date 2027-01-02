@@ -24,8 +24,11 @@ const GENRE_NAME_BY_ID = Object.fromEntries(GENRES.map((g) => [g.id, g.name]));
 
 export const WIZARD_GENRE_IDS = [878, 53, 18, 35, 28, 9648, 10749, 27, 12, 14, 16, 80];
 
+// Translate a genre ID for display.
 export const getGenreName = (id) => GENRE_NAME_BY_ID[id];
 
+// Convert a title's genre IDs to readable labels.
 export const getGenreNames = (ids = []) => ids.map(getGenreName).filter(Boolean);
 
+// Check whether an ID has a matching catalog definition.
 export const isKnownGenre = (id) => id in GENRE_NAME_BY_ID;

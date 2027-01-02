@@ -22,6 +22,7 @@ const uploadSchema = z.object({
 
 const router = Router();
 
+// Validate an attachment before returning its hosted URL.
 router.post("/media/upload", requireAuth, async (req, res, next) => {
   try {
     const { data, mimeType, name } = uploadSchema.parse(req.body);
@@ -35,10 +36,12 @@ router.post("/media/upload", requireAuth, async (req, res, next) => {
   }
 });
 
+// Expose GIF availability to the composer.
 router.get("/gifs/config", (_req, res) => {
   res.json({ searchEnabled: Boolean(config.giphyApiKey) });
 });
 
+// Search GIFs through the backend provider.
 router.get("/gifs", async (req, res, next) => {
   try {
     const query = String(req.query.q ?? "").trim();
