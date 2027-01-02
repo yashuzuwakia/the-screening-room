@@ -15,6 +15,7 @@ export const router = createBrowserRouter([
     children: [
       { path: "/", element: <Home /> },
       { path: "/discover", lazy: page(() => import("../pages/Discover/Discover")) },
+      { path: "/spotlight/:id?", lazy: page(() => import("../pages/Spotlight/Spotlight")) },
       { path: "/search", lazy: page(() => import("../pages/Search/Search")) },
       { path: "/find", lazy: page(() => import("../pages/RecommendationFlow/RecommendationFlow")) },
       { path: "/results", lazy: page(() => import("../pages/ResultsPage/ResultsPage")) },

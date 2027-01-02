@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma.js";
+import { seedSpotlight } from "./spotlightLaunch.js";
 import { randomUUID } from "node:crypto";
 import { refreshCommunityStats } from "./ratingService.js";
 import { hasReview } from "./watchHistory.js";
@@ -6,6 +7,21 @@ import { hasReview } from "./watchHistory.js";
 export async function prepareLibrary() {
   await prisma.$transaction(async db => {
     await db.$executeRaw`CREATE SCHEMA IF NOT EXISTS library_private`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.articles (
+      id uuid PRIMARY KEY, author text REFERENCES public.users(id) ON DELETE CASCADE,
+      content jsonb NOT NULL, revision integer NOT NULL DEFAULT 1,
+      published timestamptz, updated timestamptz NOT NULL DEFAULT now())`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.reactions (
+      article uuid REFERENCES library_private.articles(id) ON DELETE CASCADE,
+      viewer text REFERENCES public.users(id) ON DELETE CASCADE,
+      liked boolean NOT NULL DEFAULT false, saved boolean NOT NULL DEFAULT false,
+      vote integer, updated timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(article, viewer))`;
+    await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.comments (
+      id uuid PRIMARY KEY, article uuid NOT NULL REFERENCES library_private.articles(id) ON DELETE CASCADE,
+      viewer text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+      body text NOT NULL, created timestamptz NOT NULL DEFAULT now())`;
+    await db.$executeRaw`CREATE INDEX IF NOT EXISTS comments_article ON library_private.comments(article, created)`;
+    await seedSpotlight(db);
     await db.$executeRaw`CREATE TABLE IF NOT EXISTS library_private.playlists (
       id uuid PRIMARY KEY, owner_id text NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
       visibility text NOT NULL CHECK (visibility IN ('private','unlisted','public')),

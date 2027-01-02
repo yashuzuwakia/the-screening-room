@@ -13,6 +13,7 @@ export default function Privacy() {
         <li><strong>Google sign-in.</strong> When you choose to sign in or link an account with Google, we receive a sign-in credential and use Google’s account identifier, email, email verification status, and available name to establish your identity. We store the linked Google account identifier so you can sign in again. For new accounts, we use the email and available name to set up your profile. We request basic identity information and do not request access to Gmail messages, Drive files, or contacts.</li>
         <li><strong>Movie activity.</strong> We store your watch region, optional avatar, watchlist, ratings and reviews, and synced titles you pass on or mark as watched. We use those details to remember your selections and support recommendations. For signed-in users, we can save recommendation preferences and results, including mood, genres, services, runtime, and basic performance data.</li>
         <li><strong>Community.</strong> We store posts, replies, images, and likes you submit. Other viewers can see community contributions and the display name and avatar used alongside them. Anyone with a direct link can view uploaded avatars and community images.</li>
+        <li><strong>The Spotlight.</strong> Published articles, comments and their authors’ display names are public. We store likes, bookmarks and poll choices with your account. Readers see aggregate likes and poll results. Bookmarks are private.</li>
       </ul>
 
       <h2>Library sharing</h2>
