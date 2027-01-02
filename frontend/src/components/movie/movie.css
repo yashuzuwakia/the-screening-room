@@ -20,27 +20,34 @@
   font-weight: 600;
 }
 
-/* Grid */
+/* Size columns from the grid itself. A narrow phone fits two posters, while
+   a 720px browser panel has room for four after gutters and the scrollbar. */
 .movie-grid {
   display: grid;
-  gap: 28px 18px;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 24px clamp(12px, 1.8vw, 18px);
+  grid-template-columns: repeat(auto-fill, minmax(min(clamp(152px, 18vw, 160px), calc(50% - 6px)), 1fr));
 }
 
 .movie-grid--large {
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 32px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, calc(50% - 6px)), 1fr));
+  gap: 32px clamp(12px, 2vw, 24px);
 }
 
 @media (max-width: 720px) {
-  .movie-grid {
-    gap: 20px 12px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .movie-grid { gap: 20px 12px; }
+
+  /* Let long movie names use a second line and keep ratings readable. */
+  .movie-grid .movie-card__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
-  .movie-grid--large {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 12px;
+  .movie-grid .movie-card__sub {
+    flex-wrap: wrap;
+    gap: 4px 8px;
   }
 
   /* Lift on hover is desktop-only; mobile keeps cards flat */
