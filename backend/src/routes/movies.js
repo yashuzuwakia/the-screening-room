@@ -1,3 +1,4 @@
+import { filteredMovies, filterSchema } from "../services/discoverFilters.js";
 import { Router } from "express";
 import { readSeries } from "../services/movieSeries.js";
 import { getComingSoon, getLastYear } from "../services/discoverShelves.js";
@@ -15,6 +16,13 @@ import { optionalAuth, requireAuth } from "../middleware/auth.js";
 import { z } from "zod";
 
 const router = Router();
+
+// Validate the filter form before using the shared catalog cache.
+router.get("/filtered", async (req, res) => {
+  const input = filterSchema.safeParse(req.query);
+  if (!input.success) return res.status(400).json({ error: "Check your Discover filters." });
+  res.json(await filteredMovies(input.data));
+});
 
 // Choose the worldwide or country-specific feed.
 router.get("/trending", async (req, res, next) => {

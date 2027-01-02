@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { apiFetch } from "../services/apiClient";
 import { useAsync } from "./useAsync";
 import {
   savedPicks,
@@ -56,15 +57,18 @@ export function useRegionalPopularMovies() {
  * @param {number|null} genreId
  * @param {"global"|"regional"} scope — when no genre, choose worldwide vs country list
  */
-export function useMovieList(genreId, scope = "global", reloadEpoch = 0) {
+export function useMovieList(genreId, scope = "global", reloadEpoch = 0, query = "") {
   const { watchRegion } = useProfile();
   // Select the genre, country or worldwide endpoint for this tab.
-  const fetcher = useCallback(() => {
+  const fetcher = useCallback(signal => {
+    if (query) return apiFetch("/movies/filtered?" + query, { auth: false, signal });
     if (genreId != null) return getMoviesByGenre(genreId, watchRegion);
     if (scope === "regional") return getTrendingMovies(watchRegion);
     return getGlobalPopularMovies();
-  }, [genreId, scope, watchRegion]);
-  return usePopularPreview(fetcher, genreId != null ? null : scope === "regional" ? watchRegion : "global", reloadEpoch);
+  }, [genreId, scope, watchRegion, query]);
+  // Saved popular picks are never valid previews for a filtered request.
+  const result = usePopularPreview(fetcher, query || genreId != null ? null : scope === "regional" ? watchRegion : "global", reloadEpoch);
+  return query ? { ...result, data: result.data?.movies, pages: result.data?.pages } : result;
 }
 
 // Keep paginated results tied to the active query and filters.

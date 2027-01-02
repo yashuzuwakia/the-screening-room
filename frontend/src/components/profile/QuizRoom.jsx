@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, Clapperboard, Film, ScanSearch, X } from "lucide-react";
+import { X } from "lucide-react";
 import { apiFetch } from "../../services/apiClient";
 
 const themes = [
-  ["plot", "Name the film", "Read a plot clue", ScanSearch, "#ffcf64"],
-  ["director", "Behind the lens", "Identify the director", Clapperboard, "#a9a2ff"],
-  ["year", "Time machine", "Pick the release year", CalendarDays, "#6ce0cf"],
-  ["india", "Indian cinema", "A mix of all three", Film, "#ff9983"],
+  ["plot", "Name the film", "Read a plot clue"],
+  ["director", "Behind the lens", "Identify the director"],
+  ["year", "Time machine", "Pick the release year"],
+  ["india", "Indian cinema", "A mix of all three"],
 ];
 const prompts = { plot: "Name the film", director: "Director", year: "Release year" };
 
@@ -14,16 +14,13 @@ const prompts = { plot: "Name the film", director: "Director", year: "Release ye
 export default function QuizRoom({ games, refresh }) {
   const [active, setActive] = useState(null);
   return <section className="quiz-room" aria-label="Movie quiz">
-    <div className="cine-heading">
-      <h2>Movie quiz</h2><span>5 questions · Play anytime</span>
-    </div>
     <div className="cine-decks">
       {themes.map(theme => {
-        const [id, name, hint, Icon, color] = theme;
+        const [id, name, hint] = theme;
         const game = games.find(item => item.theme === id);
-        return <button key={id} className="cine-ticket" style={{ "--ink": color }} onClick={() => setActive(theme)}>
-          <span><Icon size={26} />{game?.best != null ? "Best " + game.best + "/5" : "New"}</span>
-          <strong>{name}</strong><small>{hint}</small>
+        return <button key={id} className="cine-ticket" onClick={() => setActive(theme)}>
+          <span><strong>{name}</strong><small>{hint}</small></span>
+          <small>{game?.best != null ? "Best " + game.best + "/5" : ""}</small>
           <b>{game?.answered === 5 ? "Play again" : game?.answered ? "Resume · " + game.answered + "/5" : "Play"} →</b>
         </button>;
       })}
@@ -35,7 +32,7 @@ export default function QuizRoom({ games, refresh }) {
 
 // The browser keeps keyboard focus inside the quiz and supports Escape. Only open the dialog once a player chooses a theme.
 function Player({ theme, saved, close }) {
-  const [id, name, , , color] = theme;
+  const [id, name] = theme;
   const dialog = useRef(null);
   const [round, setRound] = useState(null);
   const [feedback, setFeedback] = useState(false);
@@ -69,7 +66,7 @@ function Player({ theme, saved, close }) {
   // On the last question this lets them see the explanation before the score screen.
   const question = feedback ? round.review.at(-1) : round?.next;
   const count = round?.review.length ?? 0;
-  return <dialog ref={dialog} className="cine-player" style={{ "--ink": color }} aria-label={name}
+  return <dialog ref={dialog} className="cine-player" aria-label={name}
     onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <header><strong>{name}</strong><button aria-label="Close quiz" disabled={busy} onClick={close}><X /></button></header>
     {!round ? <>

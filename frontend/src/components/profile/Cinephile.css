@@ -1,28 +1,38 @@
-/* Theme tickets and collectible medals use the same accent variable, set per item. */
-.cinephile { margin-block: 32px; overflow-wrap: anywhere; }
-.cine-heading, .cine-ticket span, .cine-player header, .cine-medal footer {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+/* Keep the two optional activities in one quiet row until the viewer opens one. */
+.cinephile { margin: 0 0 28px; border-block: 1px solid var(--color-border); overflow-wrap: anywhere; }
+.cine-bar, .cine-bar button, .cine-tabs, .cine-medal footer, .cine-medal small {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
 }
-.cine-heading { margin: 34px 0 12px; }
-.cine-heading h2 { font: 700 1.55rem var(--font-display); }
-.cine-heading span, .cine-medal p, .cine-ticket small { color: var(--color-text-muted); font-size: .86rem; }
-.cine-decks, .cine-medals {
-  display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px;
+.cine-bar { gap: 4px 24px; }
+.cine-bar button, .cine-tabs button, .cine-medal button { min-height: 44px; font-size: .86rem; color: var(--color-text-muted); }
+.cine-bar button[aria-expanded=true], .cine-tabs button[aria-pressed=true], .cine-ticket b,
+.cine-medal small:has(svg), .cine-medal button[aria-pressed=true] { color: var(--color-accent); }
+.cine-bar button[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.cine-list { padding-top: 8px; font-size: .85rem; }
+.cine-tabs { gap: 20px; }
+.cine-medal, .cine-ticket {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border-top: 1px solid var(--color-border); padding: 10px 0;
 }
-.cine-ticket, .cine-medal, .cine-player {
-  border-radius: 18px; background: var(--color-surface);
-  border: 1px solid var(--color-border-strong); color: var(--color-text);
+.cine-ticket { width: 100%; text-align: left; font-size: .9rem; }
+.cine-ticket span { flex: 1; }
+.cine-ticket b { font-size: .8rem; font-weight: 500; }
+.cine-ticket small, .cine-medal p, .cine-medal small { color: var(--color-text-muted); font-size: .8rem; }
+.cine-ticket span small { display: block; margin-top: 3px; }
+.cine-medal h3 { font-size: .9rem; margin-bottom: 3px; }
+.cine-medal footer { gap: 16px; justify-content: end; }
+.cine-ticket:hover, .cine-bar button:hover, .cine-medal button:hover { color: var(--color-text); }
+@media (max-width: 520px) {
+  .cine-bar { justify-content: space-between; gap: 4px; }
+  .cine-medal { flex-wrap: wrap; gap: 4px; }
+  .cine-medal footer { justify-content: start; }
 }
-.cine-ticket {
-  text-align: left; padding: clamp(12px,2vw,22px); display: flex; flex-direction: column;
-  background: radial-gradient(ellipse at top left, color-mix(in srgb,var(--ink) 20%,transparent), transparent 85%),var(--color-surface);
+.cine-player {
+  --ink: var(--color-accent);
+  background: var(--color-surface); color: var(--color-text);
+  border: 1px solid var(--color-border-strong); border-radius: 16px;
 }
-.cine-ticket:hover, .cine-options button:hover:enabled { border-color: var(--ink); }
-.cine-ticket span { color: var(--ink); font-size: .8rem; width: 100%; margin-bottom: 22px; }
-.cine-ticket strong { font: 700 1.13rem var(--font-display); margin-bottom: 5px; }
-.cine-ticket small { margin-bottom: 20px; }
-.cine-ticket b { margin-top: auto; border-top: 1px dashed var(--color-border-strong); padding-top: 12px; width: 100%; font-size: .87rem; color: var(--ink); }
-
+.cine-player header { display: flex; align-items: center; justify-content: space-between; }
 /* Native dialog focus and scrolling keep the current question usable on small screens. */
 .cine-player { width: min(570px,94vw); max-height: 90dvh; margin: auto; padding: clamp(18px,4vw,34px); overflow: auto; }
 .cine-player::backdrop { background: #050509db; backdrop-filter: blur(6px); }

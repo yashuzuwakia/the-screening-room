@@ -22,6 +22,8 @@ import EmptyState from "../../components/common/EmptyState";
 import { useMovieList } from "../../hooks/useMovies";
 import { useProfile } from "../../hooks/useProfile";
 import DropdownSelect from "../../components/common/DropdownSelect";
+import DiscoverFilters from "./DiscoverFilters";
+import { readFilters } from "./filterOptions";
 import DiscoverShelves from "./DiscoverShelves";
 import { REGIONS } from "../../constants/regions";
 import DiscoverCurateBar from "../../components/discover/DiscoverCurateBar";
@@ -89,7 +91,12 @@ export default function Discover() {
   const scope =
     activeTab.scope === "regional" || activeTab.genreId != null ? "regional" : "global";
   const canCurate = canCurateDiscoverTab(activeTab, { isAdmin });
-  const { data, isLoading, error, preview } = useMovieList(activeTab.genreId, scope, listEpoch);
+  const filters = readFilters(searchParams, activeTab.genreId);
+  const filtered = !curateMode && Object.keys(filters).length > 0;
+  const page = Math.min(500, Math.max(1, parseInt(searchParams.get("page"), 10) || 1));
+  const query = new URLSearchParams({ ...filters, scope, sort: sortKey, region: watchRegion, page });
+  if (activeTab.genreId) query.set("category", activeTab.genreId);
+  const { data, isLoading, error, preview, pages } = useMovieList(activeTab.genreId, scope, listEpoch, filtered ? query.toString() : "");
   const compare = SORTS[sortKey].compare;
   // Leave featured movies in the admin's order. Apply popularity, rating or release date only to the remaining movies.
   const ordered = useMemo(() => sortDiscoverMovies(data, compare), [data, compare]);
@@ -103,15 +110,23 @@ export default function Discover() {
   // Preserve unrelated URL filters when changing one control.
   const updateParams = (changes) => {
     const next = new URLSearchParams(searchParams);
-    Object.entries(changes).forEach(([key, value]) => next.set(key, value));
+    next.delete("page");
+    Object.entries(changes).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key));
     setSearchParams(next, { replace: true });
   };
+
+  // Move back to the grid after paging so the first row is visible on a phone.
+  function changePage(target) {
+    updateParams({ page: target });
+    document.getElementById("filtered-movies")?.scrollIntoView({ block: "start" });
+  }
 
   // Switch to local picks when changing country from worldwide.
   const handleWatchRegion = (code) => {
     const prev = watchRegion;
     setWatchRegion(code);
-    if (code !== prev && activeTab.id === "trending") {
+    if (code !== prev && filtered) updateParams({});
+    else if (code !== prev && activeTab.id === "trending") {
       updateParams({ tab: "local" });
     }
   };
@@ -120,7 +135,7 @@ export default function Discover() {
   const handleTab = (tabId) => {
     setCurateNotice("");
     setCurateMode(false);
-    updateParams({ tab: tabId });
+    updateParams({ tab: tabId, genre: "" });
   };
 
   // Clear custom rankings while keeping hidden titles excluded.
@@ -183,6 +198,7 @@ export default function Discover() {
           <p className="text-muted">
             {isLoading
               ? "Loading picks…"
+              : filtered ? "Filtered movies · Page " + page
               : preview ? `${movies.length} saved picks · waiting for live titles` : activeTab.genreId || activeTab.scope === "regional"
                 ? `${movies.length} picks for ${watchRegionMeta.label} ${watchRegionMeta.flag}`
                 : `${movies.length} worldwide picks · change country to browse ${watchRegionMeta.flag} titles in other tabs`}
@@ -244,18 +260,19 @@ export default function Discover() {
             />
           </div>
         </div>
+        {!curateMode && <DiscoverFilters values={filters} category={activeTab.genreId} country={watchRegionMeta.label} update={updateParams} />}
         {canCurate && (
           <DiscoverCurateBar
             enabled={curateMode}
             onToggle={enabled => { setCurateNotice(""); setCurateMode(enabled); }}
-            busy={isLoading || preview || !!error}
+            busy={!filtered && (isLoading || preview || !!error)}
             resetBusy={resetBusy}
             onResetDefault={resetDefaultOrder}
             hint={isGlobalDiscoverTab(activeTab) ? "Worldwide" : activeTab.label + " · " + watchRegionMeta.label}
           />
         )}
         {curateNotice && canCurate && <p className="discover-curate-grid__feedback">{curateNotice}</p>}
-        {activeTab.id === "trending" && !curateMode && (
+        {filtered ? <h2 id="filtered-movies" className="discover-shelf__grid-title">Filtered movies</h2> : activeTab.id === "trending" && !curateMode && (
           <h2 className="discover-shelf__grid-title">Global picks</h2>
         )}
         {error ? (
@@ -270,7 +287,7 @@ export default function Discover() {
             onReload={reloadList}
           />
         ) : !isLoading && !movies.length ? (
-          <EmptyState icon={SearchX} title="No matching movies" description="Try another category." />
+          <EmptyState icon={SearchX} title="No matching movies" description={filtered ? "Remove a filter or try another page." : "Try another category."} />
         ) : (
           <MovieGrid
             key={`${activeTab.id}-${watchRegion}-${sortKey}`}
@@ -280,7 +297,14 @@ export default function Discover() {
           />
         )}
 
-        {activeTab.id === "trending" && !curateMode && (
+        {filtered && (page > 1 || pages > 1) && <nav className="discover-pages" aria-label="Filtered movie pages">
+          <button className="btn btn--secondary btn--sm" disabled={page <= 1 || isLoading}
+            onClick={() => changePage(page - 1)}>Previous</button>
+          <span>Page {page}{pages >= page ? " of " + pages : ""}</span>
+          <button className="btn btn--secondary btn--sm" disabled={!pages || page >= pages || isLoading}
+            onClick={() => changePage(page + 1)}>Next</button>
+        </nav>}
+        {activeTab.id === "trending" && !curateMode && !filtered && (
           <DiscoverShelves region={watchRegion} country={watchRegionMeta.label} />
         )}
 
